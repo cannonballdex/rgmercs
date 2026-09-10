@@ -17,7 +17,7 @@ local Targeting    = require("utils.targeting")
 local Casting      = require("utils.casting")
 
 local _ClassConfig = {
-    _version            = "1.1 - Live",
+    _version            = "1.2 - Live",
     _author             = "Cannonballdex, Grimmier",
     ['Modes']           = {
         'DPS',
@@ -994,8 +994,10 @@ local _ClassConfig = {
                 name = "ManaDrain",
                 type = "Spell",
                 cond = function(self, spell, target)
-                    return not Casting.IHaveBuff(spell.Name() .. " Recourse") and
-                        (mq.TLO.Target.PctMana() or -1) > 0 and mq.TLO.Group.LowMana(40)() > 2
+                    if not spell or not spell() then return false end
+                    return not Casting.IHaveBuff(spell.Name() .. " Recourse")
+                        and (mq.TLO.Target.PctMana() or 0) > 0
+                        and Casting.GroupLowManaCount(40) > 2
                 end,
             },
             {
@@ -1190,17 +1192,31 @@ local _ClassConfig = {
                 end,
             },
         },
-        ['Burn']            = { -- TODO: Needs optimization. For now its all just kinda thrown in. --Cannonballdex
+        ['Burn']            = {
+            -- Priority order (top = highest priority):
+            -- 1) Debuffs that amplify the rest of the burn
+            -- 2) Major personal damage amplifiers / twincast
+            -- 3) Long-duration high-impact AAs
+            -- 4) Pet / swarm boosts
+            -- 5) Utility / situational
+            -- 6) Clickies & minor buffs
             {
                 name = "Scent of Thule",
                 type = "AA",
                 cond = function(self, aaName, target)
-                    return Globals.AutoTargetIsNamed
+                    return Globals.AutoTargetIsNamed and Casting.DetAACheck(aaName)
                 end,
             },
             {
-                name = "OoW_Chest",
-                type = "Item",
+                name = "Heretic's Twincast",
+                type = "AA",
+            },
+            {
+                name = "Focus of Arcanum",
+                type = "AA",
+                cond = function(self, aaName, target)
+                    return Globals.AutoTargetIsNamed
+                end,
             },
             {
                 name = "Funeral Pyre",
@@ -1215,40 +1231,40 @@ local _ClassConfig = {
                 type = "AA",
             },
             {
-                name = "Heretic's Twincast",
+                name = "Spire of Necromancy",
                 type = "AA",
             },
             {
                 name = "Gathering Dusk",
                 type = "AA",
-                cond = function(self, aaName, target) return Globals.AutoTargetIsNamed end,
-            },
-            {
-                name = "Swarm of Decay",
-                type = "AA",
+                cond = function(self, aaName, target)
+                    return Globals.AutoTargetIsNamed
+                end,
             },
             {
                 name = "Companion's Fury",
                 type = "AA",
+                cond = function(self)
+                    return mq.TLO.Me.Pet.ID() > 0
+                end,
             },
             {
                 name = "Rise of Bones",
                 type = "AA",
             },
             {
-                name = "Focus of Arcanum",
+                name = "Swarm of Decay",
                 type = "AA",
-                cond = function(self, aaName, target) return Globals.AutoTargetIsNamed end,
             },
             {
                 name = "Forceful Rejuvenation",
                 type = "AA",
             },
             {
-                name = "Spire of Necromancy",
-                type = "AA",
+                name = "OoW_Chest",
+                type = "Item",
             },
-            { --Chest Click, name function stops errors in rotation window when slot is empty
+            { -- Chest Click – name_func prevents errors when slot is empty
                 name_func = function() return mq.TLO.Me.Inventory("Chest").Name() or "ChestClick(Missing)" end,
                 type = "Item",
                 cond = function(self, itemName, target)
@@ -1323,10 +1339,14 @@ local _ClassConfig = {
                 end,
             },
         },
-        ['PetSummon']       = { --TODO: Double check these lists to ensure someone leveling doesn't have to change options to keep pets current at lower levels
+        ['PetSummon']       = {
+            -- Pet spell lists (WarPetSpell / RogPetSpell) are ordered highest rank first.
+            -- Casting resolves the first known spell, so leveling characters automatically
+            -- receive the best pet they can currently cast without changing options.
             {
                 name_func = function(self)
-                    return string.format("%sPetSpell", self.ClassConfig.DefaultConfig.PetType.ComboOptions[Config:GetSetting('PetType')])
+                    local petType = self.ClassConfig.DefaultConfig.PetType.ComboOptions[Config:GetSetting('PetType')] or "War"
+                    return string.format("%sPetSpell", petType)
                 end,
                 type = "Spell",
                 active_cond = function(self) return mq.TLO.Me.Pet.ID() > 0 end,
