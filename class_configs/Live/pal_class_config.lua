@@ -10,8 +10,14 @@ local Logger       = require("utils.logger")
 local Set          = require('mq.set')
 local Combat       = require("utils.combat")
 
+-- Safe level helper so Defaults never evaluate nil at load time
+local function safeLevel()
+    local lvl = mq.TLO.Me.Level()
+    return (type(lvl) == "number" and lvl > 0) and lvl or 125
+end
+
 local _ClassConfig = {
-    _version              = "2.0 - Live",
+    _version              = "2.0.1 - Live",
     _author               = "Cannonballdex",
     ['ModeChecks']        = {
         IsTanking = function() return Core.IsModeActive("Tank") end,
@@ -1907,7 +1913,7 @@ local _ClassConfig = {
             Category = "Hate Tools",
             Index = 101,
             Tooltip = "Use your Timer 4 'Force' line of stuns.",
-            Default = mq.TLO.Me.Level() < 92 and true or false,
+            Default = safeLevel() < 92,
             RequiresLoadoutChange = true,
         },
         ['Timer5Choice']      = {
@@ -1921,7 +1927,7 @@ local _ClassConfig = {
             RequiresLoadoutChange = true,
             Type = "Combo",
             ComboOptions = { 'Crush', 'Standard Stun', 'Disabled', },
-            Default = mq.TLO.Me.Level() < 99 and 1 or 3,
+            Default = safeLevel() < 99 and 1 or 3,
             Min = 1,
             Max = 4,
             ConfigType = "Advanced",
@@ -2087,7 +2093,7 @@ local _ClassConfig = {
             RequiresLoadoutChange = true,
             Type = "Combo",
             ComboOptions = { 'Emergency Use(BigHeal)', 'Standard Use(MainHeal)', 'Never', },
-            Default = mq.TLO.Me.Level() > 72 and 3 or 2,
+            Default = safeLevel() > 72 and 3 or 2,
             Min = 1,
             Max = 3,
         },
@@ -2119,7 +2125,7 @@ local _ClassConfig = {
             Index = 102,
             Tooltip = "Use your group heal ('Wave of ...') line of spells.",
             RequiresLoadoutChange = true,
-            Default = mq.TLO.Me.Level() < 83 and true or false,
+            Default = safeLevel() < 83,
         },
         ['KeepSplashMemmed']  = {
             DisplayName = "Mem Splash Heal",

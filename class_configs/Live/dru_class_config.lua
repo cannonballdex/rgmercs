@@ -5,8 +5,41 @@ local Targeting    = require("utils.targeting")
 local Casting      = require("utils.casting")
 local Logger       = require("utils.logger")
 
+-- Flight/Spirit of Falcons are the same run-speed job; skip if either is present.
+local function targetHasAnyFalconBuff(target)
+    if not (target and target()) then return false end
+    if target.ID() == mq.TLO.Me.ID() then
+        return Casting.IHaveBuff("Flight of Falcons")
+            or Casting.IHaveBuff("Spirit of Falcons")
+    end
+    local ok, found = pcall(function()
+        local b = target.Buff("Flight of Falcons")
+        if b and b() then return true end
+        b = target.Buff("Spirit of Falcons")
+        return b and b() ~= nil
+    end)
+    if ok and found then return true end
+    if target.ID() == mq.TLO.Target.ID() then
+        return Casting.TargetHasBuff("Flight of Falcons", target, false)
+            or Casting.TargetHasBuff("Spirit of Falcons", target, false)
+    end
+    -- ID-based presence via AddedBuffCheck (false means present or blocked)
+    for _, name in ipairs({ "Flight of Falcons", "Spirit of Falcons" }) do
+        local sp = mq.TLO.Spell(name)
+        local id = sp and sp() and sp.ID() or 0
+        if id > 0 then
+            local ok2, needed = pcall(function() return Casting.AddedBuffCheck(id, target) end)
+            if ok2 and needed == false then
+                -- Could be present OR blocked by the other Falcon — either way don't cast
+                return true
+            end
+        end
+    end
+    return false
+end
+
 local _ClassConfig = {
-    _version              = "1.1 - Live",
+    _version              = "2.1.1 - Live",
     _author               = "Cannonballdex, Grimmier",
     ['ModeChecks']        = {
         IsHealing  = function() return true end,
@@ -1246,7 +1279,7 @@ local _ClassConfig = {
                     local bookSpell = self:GetResolvedActionMapItem('MoveSpells')
                     local aaSpell = Casting.GetAASpell(aaName)
                     if not Config:GetSetting('DoRunSpeed') or (bookSpell and bookSpell.Level() or 999) > (aaSpell.Level() or 0) then return false end
-
+                    if targetHasAnyFalconBuff(target) then return false end
                     return Casting.GroupBuffAACheck(aaName, target)
                 end,
             },
@@ -1257,6 +1290,7 @@ local _ClassConfig = {
                 cond = function(self, spell, target)
                     local aaSpellLvl = mq.TLO.Me.AltAbility("Spirit of Eagles").Spell.Trigger(1).Level() or 0
                     if not Config:GetSetting("DoRunSpeed") or aaSpellLvl >= (spell.Level() or 0) then return false end
+                    if targetHasAnyFalconBuff(target) then return false end
                     return Casting.GroupBuffCheck(spell, target)
                 end,
             },

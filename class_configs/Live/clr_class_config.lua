@@ -929,7 +929,11 @@ local _ClassConfig = {
                 name = "Blessing of Sanctuary",
                 type = "AA",
                 cond = function(self, aaName, target)
-                    return target.ID() == (mq.TLO.Target.AggroHolder.ID() and not Core.GetMainAssistId())
+                    local targetId = target.ID() or 0
+                    local aggroHolderId = mq.TLO.Target.AggroHolder.ID() or 0
+                    local mainAssistId = Core.GetMainAssistId() or 0
+
+                    return targetId > 0 and targetId == aggroHolderId and targetId ~= mainAssistId
                 end,
             },
             {
@@ -1455,7 +1459,12 @@ local _ClassConfig = {
                 name = "GroupSymbolBuff",
                 type = "Spell",
                 cond = function(self, spell, target)
-                    if Config:GetSetting('AegoSymbol') == (1 or 4) or ((spell.TargetType() or ""):lower() == "single" and target.ID() ~= Core.GetMainAssistId()) then return false end
+                    local aegoSymbolSetting = Config:GetSetting('AegoSymbol')
+                    local isSingleTarget = (spell.TargetType() or ""):lower() == "single"
+
+                    if aegoSymbolSetting == 1 or aegoSymbolSetting == 4 then return false end
+                    if isSingleTarget and target.ID() ~= Core.GetMainAssistId() then return false end
+
                     return Casting.GroupBuffCheck(spell, target)
                 end,
             },

@@ -7,8 +7,95 @@ local Targeting = require("utils.targeting")
 local Casting   = require("utils.casting")
 local Logger    = require("utils.logger")
 
+local RUN_SPEED_ALTERNATIVES = {
+    "Flight of Falcons",
+    "Spirit of Falcons",
+}
+
+local function validSpellId(spell)
+    if not (spell and spell()) then return 0 end
+    return tonumber(spell.ID()) or 0
+end
+
+local function targetName(target)
+    if not (target and target()) then return "target" end
+    return target.CleanName() or target.DisplayName() or "target"
+end
+
+local function buffIsPresent(target, spell)
+    local spellId = validSpellId(spell)
+    if spellId <= 0 then return false end
+    return not Casting.AddedBuffCheck(spellId, target)
+end
+
+local function targetHasFalconBuff(target)
+    if not (target and target()) then return false end
+    if target.ID() == mq.TLO.Me.ID() then
+        local maxSlots = mq.TLO.Me.MaxBuffSlots() or 42
+        for i = 1, maxSlots do
+            local n = mq.TLO.Me.Buff(i).Name()
+            if n and n:find("Falcons", 1, true) then
+                return true, n
+            end
+        end
+        return false
+    end
+    if target.ID() == mq.TLO.Target.ID() then
+        local maxSlots = mq.TLO.Target.Buffs() or 42
+        for i = 1, maxSlots do
+            local n = mq.TLO.Target.Buff(i).Name()
+            if n and n:find("Falcons", 1, true) then
+                return true, n
+            end
+        end
+    end
+    local ok, found = pcall(function()
+        local b = target.Buff("Flight of Falcons")
+        if b and b() then return true end
+        b = target.Buff("Spirit of Falcons")
+        return b and b() ~= nil
+    end)
+    return ok and found
+end
+
+local function runSpeedAlreadyCovered(spell, target)
+    if buffIsPresent(target, spell) then
+        Logger.log_verbose(
+            "RunSpeedBuff: %s is already present on %s, skipping duplicate.",
+            spell.RankName() or spell.Name() or "run speed",
+            targetName(target)
+        )
+        return true
+    end
+
+    for _, alternativeName in ipairs(RUN_SPEED_ALTERNATIVES) do
+        local alternativeSpell = mq.TLO.Spell(alternativeName)
+        if buffIsPresent(target, alternativeSpell) then
+            Logger.log_verbose(
+                "RunSpeedBuff: %s is already present on %s, skipping Beastlord run speed.",
+                alternativeName,
+                targetName(target)
+            )
+            return true
+        end
+    end
+
+    -- Falcon overwrites Tala'Tak; do not cast Tala'Tak while Falcon is present
+    local has, name = targetHasFalconBuff(target)
+    if has then
+        Logger.log_verbose(
+            "RunSpeedBuff: %s on %s, skipping Beastlord run speed.",
+            name or "Falcon",
+            targetName(target)
+        )
+        return true
+    end
+
+    return false
+end
+
 return {
-    _version              = "1.4 - Live",
+    _version              = "1.5.1 - Live",
     _author               = "Cannonballdex",
     ['Modes']             = {
         'DPS',
@@ -16,11 +103,12 @@ return {
     ['ModeChecks']        = {
         IsHealing = function() return true end,
     },
-    ['ItemSets']          = {                  --TODO: Add Omens Chest
+    ['ItemSets']          = {
         ['Epic'] = {
-            "Savage Lord's Totem",             -- Epic    -- Epic 1.5
-            "Spiritcaller Totem of the Feral", -- Epic    -- Epic 2.0
+            "Savage Lord's Totem",             -- Epic 1.5
+            "Spiritcaller Totem of the Feral", -- Epic 2.0
         },
+        -- Omens / Gates-era chests used by the OoW_Chest burn click
         ['OoW_Chest'] = {
             "Beast Tamer's Jerkin",
             "Savagesoul Jerkin of the Wilds",
@@ -30,7 +118,9 @@ return {
             "Blood Drinker's Coating",
         },
     },
-    ['AbilitySets']       = {       --TODO/Under Consideration: Add AoE Roar line, add rotation entry (tie it to Do AoE setting), swap in instead of lance 2, especially since the last lance2 is level 112
+    ['AbilitySets']       = {
+        -- AERoar (Timer 11 PBAE) is fully wired: AbilitySet + DoAERoar setting + rotation/spell-list entries.
+        -- When DoAERoar is enabled it replaces Icelance2 in the loadout.
         ['SwarmPet'] = {
             "Bark at the Moon XII", -- Level 130
             "Bestial Empathy",      -- Level 68
@@ -993,7 +1083,7 @@ return {
                 load_cond = function(self) return Config:GetSetting('DoFeralgia') end,
                 cond = function(self, spell, target)
                     --This checks to see if the Growl portion is up on the pet (or about to expire) before using this, those who prefer the swarm pets can use the actual swarm pet spell in conjunction with this for mana savings.
-                    --There are some instances where the Growl isn't needed, but that is a giant TODO and of minor benefit.
+                    -- Note: there are edge cases where Growl isn't needed; skipping them is low benefit vs complexity.
                     ---@diagnostic disable-next-line: undefined-field -- total seconds not recognized for buffduration
                     return (mq.TLO.Pet.BuffDuration(spell.RankName.Trigger(2)).TotalSeconds() or 0) < 10
                 end,
@@ -1167,6 +1257,7 @@ return {
                 type = "Spell",
                 load_cond = function(self) return Config:GetSetting('DoRunSpeed') end,
                 cond = function(self, spell, target)
+                    if runSpeedAlreadyCovered(spell, target) then return false end
                     return Casting.GroupBuffCheck(spell, target)
                 end,
             },
@@ -1302,6 +1393,7 @@ return {
                 type = "Spell",
                 load_cond = function(self) return Config:GetSetting('DoRunSpeed') end,
                 cond = function(self, spell)
+                    if runSpeedAlreadyCovered(spell, mq.TLO.Me.Pet) then return false end
                     return Casting.PetBuffCheck(spell)
                 end,
             },
@@ -1507,7 +1599,9 @@ return {
             end,
         },
     },
-    ['DefaultConfig']     = { --TODO: Condense pet proc options into a combo box and update entry conditions appropriately
+    ['DefaultConfig']     = {
+        -- PetProcChoice is already a combo (Slow Proc vs Snare/Hobble).
+        -- Damage + Heal procs remain always-on; they stack and are generally desirable.
         ['Mode']           = {
             DisplayName = "Mode",
             Category = "Combat",
@@ -1583,9 +1677,12 @@ return {
             Header = "Pet",
             Category = "Pet Buffs",
             Index = 102,
-            Tooltip = "Select your preferred pet proc buff type.",
+            Tooltip = "Choose the extra proc buff for your pet:\n" ..
+                "1) Slow Proc - Steeltrap/Lockfang Jaws line (slow on hit).\n" ..
+                "2) Snare - Hobble of Spirits AA (snare on hit).\n" ..
+                "Damage and Heal procs are always applied separately.",
             Type = "Combo",
-            ComboOptions = { 'Slow', 'Snare', },
+            ComboOptions = { 'Slow Proc', 'Snare (Hobble)', },
             Default = 1,
             Min = 1,
             Max = 2,

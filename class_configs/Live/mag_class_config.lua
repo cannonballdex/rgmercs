@@ -21,8 +21,128 @@ local function ClassHelpers(self)
     return {}
 end
 
+-- Mod rods / modulation shards are LORE. Never summon if the target already has one.
+-- Spell Base(1) item IDs are unreliable across ranks, so also check common names.
+local MOD_ROD_ITEM_NAMES = {
+    -- Live summoned rods (common ranks)
+    "Summoned: Modulation Rod IX",
+    "Summoned: Modulation Rod VIII",
+    "Summoned: Modulation Rod VII",
+    "Summoned: Modulation Rod VI",
+    "Summoned: Modulation Rod V",
+    "Summoned: Modulation Rod IV",
+    "Summoned: Modulation Rod III",
+    "Summoned: Modulation Rod II",
+    "Summoned: Modulation Rod",
+    "Summoned: Modulating Rod",
+    "Modulating Rod",
+    "Modulation Shard",
+    "Rod of Mystical Transvergence",
+    "Rod of Ethereal Transvergence",
+    "Rod of Prime Transvergence",
+    "Wand of Dark Modulation",
+    "Wand of Frozen Modulation",
+    "Wand of Burning Modulation",
+    "Wand of Phantasmal Modulation",
+    "Sickle of Umbral Modulation",
+    "Rod of Courageous Modulation",
+    "Rod of Shattered Modulation",
+}
+
+-- Broad name match for any "Summoned: Modulation Rod ..." rank the list might miss
+local function nameLooksLikeModRod(itemName)
+    if not itemName then return false end
+    local n = itemName:lower()
+    if n:find("modulation rod", 1, true) then return true end
+    if n:find("modulating rod", 1, true) then return true end
+    if n:find("modulation shard", 1, true) then return true end
+    if n:find("transvergence", 1, true) and n:find("rod", 1, true) then return true end
+    return false
+end
+
+local function inventoryCountById(itemId)
+    itemId = tonumber(itemId) or 0
+    if itemId <= 0 then return 0 end
+    return tonumber(mq.TLO.FindItemCount(itemId)()) or 0
+end
+
+local function inventoryCountByName(itemName)
+    if not itemName or itemName == "" then return 0 end
+    return tonumber(mq.TLO.FindItemCount(string.format("=%s", itemName))()) or 0
+end
+
+local function selfHasModRod(itemId)
+    if inventoryCountById(itemId) > 0 then return true end
+    for _, name in ipairs(MOD_ROD_ITEM_NAMES) do
+        if inventoryCountByName(name) > 0 then return true end
+    end
+    -- Scan main inventory slots for any Modulation Rod rank
+    for slot = 1, 32 do
+        local ok, n = pcall(function() return mq.TLO.Me.Inventory(slot).Name() end)
+        if ok and nameLooksLikeModRod(n) then return true end
+        local bagSize = 0
+        pcall(function() bagSize = mq.TLO.Me.Inventory(slot).Container() or 0 end)
+        if bagSize and bagSize > 0 then
+            for b = 1, bagSize do
+                local ok2, bn = pcall(function() return mq.TLO.Me.Inventory(slot).Item(b).Name() end)
+                if ok2 and nameLooksLikeModRod(bn) then return true end
+            end
+        end
+    end
+    return false
+end
+
+local function peerItemCount(peerName, query)
+    local ok, result = pcall(function()
+        return DanNet.query(peerName, query, 1000)
+    end)
+    if not ok or result == nil then return nil end
+    local s = tostring(result):lower()
+    if s == "" or s == "null" or s == "nil" then return nil end
+    return tonumber(result)
+end
+
+local function peerHasModRod(peerName, itemId)
+    if not peerName or peerName == "" then return true end -- fail closed: assume has rod
+
+    itemId = tonumber(itemId) or 0
+    if itemId > 0 then
+        local c = peerItemCount(peerName, string.format("FindItemCount[%d]", itemId))
+        if c and c > 0 then return true end
+    end
+
+    for _, name in ipairs(MOD_ROD_ITEM_NAMES) do
+        local c = peerItemCount(peerName, string.format("FindItemCount[=%s]", name))
+        if c and c > 0 then return true end
+    end
+
+    -- Partial name queries catch ranks not in the static list
+    for _, partial in ipairs({ "Summoned: Modulation Rod", "Modulation Rod", "Modulating Rod", "Modulation Shard" }) do
+        local c = peerItemCount(peerName, string.format("FindItemCount[%s]", partial))
+        if c and c > 0 then return true end
+    end
+
+    -- If DanNet is down / queries fail, do not summon (avoids LORE duplicate spam)
+    if itemId > 0 then
+        local c = peerItemCount(peerName, string.format("FindItemCount[%d]", itemId))
+        if c == nil then return true end
+        return c > 0
+    end
+    return true
+end
+
+--- Returns true only when it is safe to summon a mod rod for this target.
+local function targetNeedsModRod(target, itemId)
+    if not (target and target()) then return false end
+    if target.ID() == mq.TLO.Me.ID() then
+        return not selfHasModRod(itemId)
+    end
+    local peerName = target.CleanName() or target.DisplayName()
+    return not peerHasModRod(peerName, itemId)
+end
+
 _ClassConfig    = {
-    _version              = "1.2 - Live",
+    _version              = "1.5.3 - Live",
     _author               = "Cannonballdex, Morisato",
     ['ModeChecks']        = {
         IsTanking = function() return Core.IsModeActive("PetTank") end,
@@ -821,14 +941,8 @@ _ClassConfig    = {
             "Summon Exigent Minion",
         },
         ['ManaRodSummon'] = { -- Level 44 - 105
-            --- ManaRodSummon - Focuses on group mana rod summon for ease.
-            "Mass Dark Transvergence",
-            "Mass Arcane Transvergence",
-            "Mass Spectral Transvergence",
-            "Mass Ethereal Transvergence",
-            "Mass Prime Transvergence",
-            "Mass Elemental Transvergence",
-            "Mass Mystical Transvergence",
+            --- Single-target only. Mass Transvergence gives a rod to the whole group and
+            --- spams "Duplicate items not allowed" on anyone who already has a LORE rod.
             "Modulating Rod",
         },
         ['SelfManaRodSummon'] = {
@@ -2017,13 +2131,14 @@ end
                 type = "AA",
                 cond = function(self, aaName, target)
                     if not Config:GetSetting('SummonModRods') or not Casting.CanUseAA(aaName) or not Targeting.TargetIsACaster(target) then return false end
+                    if (mq.TLO.Cursor.ID() or 0) ~= 0 then return false end
                     local modRodItem = mq.TLO.Spell(aaName).RankName.Base(1)()
-                    return modRodItem and DanNet.query(target.CleanName(), string.format("FindItemCount[%d]", modRodItem), 1000) == "0" and
-                        (mq.TLO.Cursor.ID() or 0) == 0
+                    -- Only cast if this target does not already have a rod/shard
+                    return targetNeedsModRod(target, modRodItem)
                 end,
                 post_activate = function(self, aaName, success)
                     if success then
-                        Core.SafeCallFunc("Autoinventory", ClassHelpers(self).HandleItemSummon, self, aaName, "group")
+                        Core.SafeCallFunc("Autoinventory", ClassHelpers(self).HandleItemSummon, self, aaName, "personal")
                     end
                 end,
             },
@@ -2033,14 +2148,17 @@ end
                 cond = function(self, spell, target)
                     if not spell() then return false end
                     if Casting.CanUseAA("Summon Modulation Shard") or not Config:GetSetting('SummonModRods') or not Targeting.TargetIsACaster(target) then return false end
-                    local myId = Casting.GetUseableSpellId(spell) -- Adjust for possible unsubbed accounts
+                    local spellName = spell.Name() or ""
+                    if spellName:find("Mass", 1, true) then return false end
+                    if (mq.TLO.Cursor.ID() or 0) ~= 0 then return false end
+                    local myId = Casting.GetUseableSpellId(spell)
                     local modRodItemId = mq.TLO.Spell(myId).Base(1)() or 0
-                    return (mq.TLO.Spell(myId).Base(1)() or 0) > 0 and DanNet.query(target.CleanName(), string.format("FindItemCount[%d]", modRodItemId), 1000) == "0" and
-                        (mq.TLO.Cursor.ID() or 0) == 0
+                    -- Only cast if this target does not already have a rod
+                    return targetNeedsModRod(target, modRodItemId)
                 end,
                 post_activate = function(self, spell, success)
                     if success then
-                        Core.SafeCallFunc("Autoinventory", ClassHelpers(self).HandleItemSummon, self, spell, "group")
+                        Core.SafeCallFunc("Autoinventory", ClassHelpers(self).HandleItemSummon, self, spell, "personal")
                     end
                 end,
             },
@@ -2051,8 +2169,9 @@ end
                     if target.ID() ~= mq.TLO.Me.ID() or not spell() then return false end
                     local myId = Casting.GetUseableSpellId(spell) -- Adjust for possible unsubbed accounts
                     local modRodItemId = mq.TLO.Spell(myId).Base(1)() or 0
-                    return modRodItemId > 0 and mq.TLO.FindItemCount(modRodItemId)() == 0 and (mq.TLO.Cursor.ID() or 0) == 0 and
-                        not (combat_state == "Combat" and mq.TLO.Me.PctMana() > Config:GetSetting('GroupManaPct'))
+                    if modRodItemId <= 0 or (mq.TLO.Cursor.ID() or 0) ~= 0 then return false end
+                    if not targetNeedsModRod(target, modRodItemId) then return false end
+                    return not (combat_state == "Combat" and mq.TLO.Me.PctMana() > Config:GetSetting('GroupManaPct'))
                 end,
                 post_activate = function(self, spell, success)
                     if success then

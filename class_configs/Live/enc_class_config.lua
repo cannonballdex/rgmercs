@@ -27,8 +27,41 @@ local auraSpellToName = {
     ["Beguiler's Aura"] = "Beguiler",                   -- "Beguiler's Aura"
 }
 
+-- NDT applies an illusion; conflicts with forms like Feral Form / Wolf Form.
+local function targetHasFormConflictForNDT(target)
+    if not (target and target()) then return false end
+    local forms = {
+        "Feral Form",
+        "Greater Wolf Form",
+        "Wolf Form",
+        "Form of the Hunter",
+        "Form of the Great Wolf",
+        "Group Spirit of the Great Wolf",
+        "Spirit of the Great Wolf",
+    }
+    if target.ID() == mq.TLO.Me.ID() then
+        for _, name in ipairs(forms) do
+            if Casting.IHaveBuff(name) then return true end
+        end
+        return false
+    end
+    for _, name in ipairs(forms) do
+        local ok, found = pcall(function()
+            local b = target.Buff(name)
+            return b and b() ~= nil
+        end)
+        if ok and found then return true end
+    end
+    if target.ID() == mq.TLO.Target.ID() then
+        for _, name in ipairs(forms) do
+            if Casting.TargetHasBuff(name, target, false) then return true end
+        end
+    end
+    return false
+end
+
 local _ClassConfig    = {
-    _version          = "1.5 - Live",
+    _version          = "1.5.1 - Live",
     _author           = "Cannonballdex, Grimmier",
     ['ModeChecks']    = {
         CanMez     = function() return true end,
@@ -1151,6 +1184,8 @@ local _ClassConfig    = {
                 cond = function(self, spell, target)
                     --Single target versions of the spell will only be used on Melee, group versions will be cast if they are missing from any groupmember
                     if not Config:GetSetting('DoNDTBuff') or ((spell.TargetType() or ""):lower() ~= "group v2" and not Targeting.TargetIsAMelee(target)) then return false end
+                    -- NDT is an illusion; blocked by Feral Form / wolf forms
+                    if targetHasFormConflictForNDT(target) then return false end
 
                     return Casting.CastReady(spell) and Casting.GroupBuffCheck(spell, target)
                 end,
