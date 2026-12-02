@@ -17,6 +17,7 @@ local logToFileAlways        = false
 local filters                = {}
 local logTimestampsToConsole = false
 local enableTracer           = true
+local showUnknownFuncNames   = false
 local logFileHandle          = nil
 
 actions.ToastStates          = {}
@@ -28,6 +29,8 @@ function actions.set_log_level(level) currentLogLevel = level end
 function actions.set_log_timestamps_to_console(value) logTimestampsToConsole = value end
 
 function actions.set_debug_tracer_enabled(value) enableTracer = value end
+
+function actions.set_show_unknown_func_names(value) showUnknownFuncNames = value end
 
 function actions.set_toast_level(level) currentToastLevel = level end
 
@@ -80,10 +83,18 @@ end
 local function getCallStack()
 	local info = debug.getinfo(4, "Snl")
 
-	local callerTracer = string.format(" \aw(\ao%s\aw::\ao%s()\aw:\ao%d\ax\aw)",
-		info and info.short_src and info.short_src:match("[^\\^/]*.lua$") or "unknown_file", info and info.name or "unknown_func", info and info.currentline or 0)
+	local file = info and info.short_src and info.short_src:match("[^\\^/]*.lua$") or "unknown_file"
+	local line = info and info.currentline or 0
 
-	return callerTracer
+	if info and info.name then
+		return string.format(" \aw(\ao%s\aw::\ao%s()\aw:\ao%d\ax\aw)", file, info.name, line)
+	end
+
+	if showUnknownFuncNames then
+		return string.format(" \aw(\ao%s\aw::\ao%s()\aw:\ao%d\ax\aw)", file, "unknown_func", line)
+	end
+
+	return string.format(" \aw(\ao%s\aw:\ao%d\ax\aw)", file, line)
 end
 
 local function log(logLevel, output, ...)

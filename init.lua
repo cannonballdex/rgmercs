@@ -29,6 +29,7 @@ Logger.set_toast_level(Config:GetSetting('ToastLevel') - 1) -- adjust for the "N
 Logger.set_log_to_file(Config:GetSetting('LogToFile'))
 Logger.set_log_timestamps_to_console(Config:GetSetting('LogTimeStampsToConsole'))
 Logger.set_debug_tracer_enabled(Config:GetSetting('EnableLogTracer'))
+Logger.set_show_unknown_func_names(Config:GetSetting('ShowUnknownFuncNames'))
 if Config:GetSetting('LogFilter') ~= "" then
     Logger.set_log_filter(Config:GetSetting('LogFilter'))
 end
