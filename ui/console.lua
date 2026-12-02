@@ -46,6 +46,15 @@ function ConsoleUI:DrawConsole(showPopout)
                 Config:SetSetting('LogTimeStampsToConsole', logTimestamps)
             end
             ImGui.TableNextColumn()
+            Ui.RenderText("Show unknown_func")
+            ImGui.TableNextColumn()
+            local showUnknownFunc = Config:GetSetting('ShowUnknownFuncNames')
+            showUnknownFunc, changed = Ui.RenderOptionToggle("##show_unknown_func",
+                "", showUnknownFunc)
+            if changed then
+                Config:SetSetting('ShowUnknownFuncNames', showUnknownFunc)
+            end
+            ImGui.TableNextColumn()
             Ui.RenderText("Debug Level")
             ImGui.TableNextColumn()
             local logLevel = Config:GetSetting('LogLevel')

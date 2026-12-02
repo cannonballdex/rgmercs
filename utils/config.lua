@@ -2601,6 +2601,15 @@ Config.DefaultConfig                                     = {
             Logger.set_debug_tracer_enabled(newValue)
         end,
     },
+    ['ShowUnknownFuncNames']             = {
+        DisplayName = "Show Unknown Function Names In Tracer",
+        Category = "Internals",
+        Default = false,
+        Tooltip = "When the debug tracer can't resolve a function name, show 'unknown_func()' in the log entry. Off shortens those entries to file:line.",
+        OnChange = function(_, newValue)
+            Logger.set_show_unknown_func_names(newValue)
+        end,
+    },
     ['LogToFile']                        = {
         DisplayName = "Log To File",
         Category = "Internals",
