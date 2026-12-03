@@ -377,6 +377,7 @@ local _ClassConfig    = {
             "Deviser's Auspice",
             "Transfixer's Auspice",
             "Enticer's Auspice",
+            "Enticer's Auspice VI", -- Level 127
             "Stupefier's Auspice",
         },
         ['SpellProcBuff'] = {
@@ -395,6 +396,7 @@ local _ClassConfig    = {
             "Mana Flare",
         },
         ['AllianceSpell'] = {
+            "Chromatic Pact",        -- Level 128
             "Chromatic Covariance",
             "Chromatic Conjunction",
             "Chromatic Coalition",
@@ -463,6 +465,7 @@ local _ClassConfig    = {
         ['CharmSpell'] = {
             "Enticer's Command XV",
             "Charm XVII",
+            "Enticer's Demand VI",
             "Stupefier's Demand",
             "Esoteric Command",
             "Marvel's Demand",
@@ -471,6 +474,7 @@ local _ClassConfig    = {
             "Deviser's Demand",
             "Deviser's Command",
             "Transfixer's Command",
+            "Transfixer's Demand",
             "Spellbinding",
             "Enticer's Command",
             "Enticer's Demand",
@@ -571,6 +575,7 @@ local _ClassConfig    = {
             "Composite Reinforcement",
             "Dissident Reinforcement",
             "Dichotomic Reinforcement",
+            "Diametric Reinforcement",  -- Level 126
             "Reciprocal Reinforcement",
         },
         ['StrangleDot'] = {
@@ -1571,7 +1576,6 @@ local _ClassConfig    = {
                 { name = "GroupAuspiceBuff", cond = function(self) return Config:GetSetting('DoGroupAuspice') end, },
                 { name = "GroupSpellShield", cond = function(self) return Config:GetSetting('DoGroupSpellShield') end, },
                 { name = "GroupDotShield",   cond = function(self) return Config:GetSetting('DoGroupDotShield') end, },
-                { name = "AllianceSpell",    cond = function(self) return Config:GetSetting('DoAlliance') end, },
             },
         },
     },

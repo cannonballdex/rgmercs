@@ -518,6 +518,7 @@ _ClassConfig    = {
             "Transon's Phantasmal Protection",
         },
         ['AllianceBuff'] = {
+            "Firebound Pact",        -- Level 130
             "Firebound Covariance",
             "Firebound Conjunction",
             "Firebound Coalition",
@@ -613,6 +614,7 @@ _ClassConfig    = {
         },
         ['DichoSpell'] = {
             -- Dicho Spell*
+            "Diametric Companion", -- Level 126
             "Reciprocal Companion",
             "Ecliptic Companion",
             "Composite Companion",
@@ -839,6 +841,7 @@ _ClassConfig    = {
         ['AegisBuff'] = {
             ---Pet Aegis Shield Buff (Short Duration)*
             "Auspice of Usira",
+            "Auspice of Shadows VII", -- Level 127
             "Aegis of Valorforged",
             "Auspice of Valia",
             "Aegis of Rumblecrush",
@@ -913,6 +916,7 @@ _ClassConfig    = {
             "Summon Wintry Paradox",
         },
         ['FireOrbSummon'] = {
+            "Summon Orb of Flame XVIII",   -- Level 130
             "Summon Molten Dacite Orb",
             "Summon Molten Komatiite Orb",
             "Summon Firebound Orb",

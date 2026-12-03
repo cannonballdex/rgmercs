@@ -193,6 +193,7 @@ local _ClassConfig = {
             "Dissident Blessing",
             "Composite Blessing",
             "Ecliptic Blessing",
+            "Diametric Blessing",        -- Level 126
             "Reciprocal Blessing",
         },
         ['GroupFastHeal'] = {        -- Level 98
@@ -328,6 +329,7 @@ local _ClassConfig = {
             "Curate's Retort",
             "Jorlleag's Retort",
             "Axoeviq's Retort",
+            "Erud's Retort X",   -- Level 130
             "Hazuri's Retort",
         },
         ['SelfHPBuff'] = {
@@ -356,6 +358,7 @@ local _ClassConfig = {
             "Divine Reaction",
             "Divine Response",
             "Divine Contingency",
+            "Divine Response VI", -- Level 129
             "Divine Rejoinder",
         },
         ['AegoBuff'] = {

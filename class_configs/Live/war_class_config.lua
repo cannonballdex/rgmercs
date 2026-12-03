@@ -63,6 +63,7 @@ local _ClassConfig = {
             "Shield Topple",
             "Shield Splinter",
             "Shield Rupture",
+            "Shield Topple IX", -- Level 130
             "Shield Split",
         },
         ['GroupACBuff'] = {
@@ -93,6 +94,7 @@ local _ClassConfig = {
             "Bracing Defense",
         },
         ['DichoShield'] = {
+            "Diametric Shield",  -- Level 126
             "Reciprocal Shield",
             "Ecliptic Shield",
             "Composite Shield",
@@ -111,6 +113,7 @@ local _ClassConfig = {
             "Determined Reprisal",
         },
         ['HealHateAE'] = {
+            "Enigmatic Expanse",   -- Level 127
             "Paradoxical Expanse",
             "Penumbral Expanse",
             "Confluent Expanse",
@@ -118,6 +121,7 @@ local _ClassConfig = {
             "Harmonious Expanse",
         },
         ['HealHateSingle'] = {
+            "Enigmatic Precision",   -- Level 128
             "Paradoxical Precision",
             "Penumbral Precision",
             "Confluent Precision",
