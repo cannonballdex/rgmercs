@@ -778,6 +778,7 @@ local _ClassConfig = {
             "Listless Power",  -- Level 29, Definitely not worth
         },
         ["GroupHealProcBuff"] = {
+            "Responsive Spirit V", -- Level 127
             "Mindful Spirit",
             "Watchful Spirit",
             "Attentive Spirit",
@@ -798,6 +799,7 @@ local _ClassConfig = {
             "Ward of Rebirth",
         },
         ["DichoSpell"] = {
+            "Diametric Roar",   -- Level 126
             "Reciprocal Roar",
             "Ecliptic Roar",
             "Composite Roar",
@@ -917,6 +919,7 @@ local _ClassConfig = {
         },
         ["AESpiritualHeal"] = {
             -- Pulsing AE Heal, 100+
+            "Spiritual Surge V", -- Level 128
             "Spiritual Shower",
             "Spiritual Squall",
             "Spiritual Swell",
@@ -1092,6 +1095,7 @@ local _ClassConfig = {
             -- Long Dot(42s) LVL 104+
             -- Two resist types because it throws 2 dots
             -- Stacking: Nectar of Pain - Stacking: Blood of Saryrn
+            "Chaotic Venom VI",   -- Level 130
             "Chaotic Bloodcurse",
             "Chaotic Poison",
             "Chaotic Venom",
@@ -1102,6 +1106,7 @@ local _ClassConfig = {
             -- Pandemic Dot Long Dot(84s) Level 103+
             -- Two resist types because it throws 2 dots
             -- Stacking: Kralbor's Pandemic  -    Stacking: Breath of Ultor
+            "Pustim's Pandemic",      -- Level 129
             "Hotariton Pandemic",
             "Tegi Pandemic",
             "Bledrek's Pandemic",

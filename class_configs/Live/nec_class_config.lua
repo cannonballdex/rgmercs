@@ -145,6 +145,7 @@ local _ClassConfig = {
         ---DPS
         ['AllianceSpell'] = {
             -- Alliance Spells
+            "Malevolent Pact", -- Level 127
             "Malevolent Covariance",
             "Malevolent Conjunction",
             "Malevolent Coalition",
@@ -157,6 +158,7 @@ local _ClassConfig = {
             "Composite Paroxysm",
             "Dissident Paroxysm",
             "Dichotomic Paroxysm",
+            "Diametric Paroxysm",  -- Level 126
             "Reciprocal Paroxysm",
         },
         ['SwarmPet'] = {
@@ -465,6 +467,7 @@ local _ClassConfig = {
             "Scourge of Fates",
         },
         ['ComboDot'] = { ---Combines GripDot and DecayDot
+            "Pustim's Grip of Decay",   -- Level 130
             "Goremand's Grip of Decay",
             "Fleshrot's Grip of Decay",
             "Danvid's Grip of Decay",
@@ -777,6 +780,7 @@ local _ClassConfig = {
             "Focus Death",
         },
         ['FleshBuff'] = {
+            "Flesh to Poison IV", -- Level 129
             "Flesh to Toxin",  -- Level 119
             "Flesh to Venom",  -- Level 109
             "Flesh to Poison", -- Level 99

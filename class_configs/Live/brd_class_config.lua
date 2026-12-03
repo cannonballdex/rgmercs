@@ -195,6 +195,7 @@ local _ClassConfig = {
         ['InsultSong'] = {     --alternating timers are necessary to always use the best when the user only opts to use one insult
             --Bard Timers alternate between 6 and 3 every expansion, with some early exception. Use nopush if available.
             -- "Cutting Insult X",      -- level 127, SoR (push, timer 6)
+            "Cutting Disdain X", -- Level 128, FoF (nopush, timer 6)
             "Yaran's Disdain",  -- level 123, TOB (nopush, timer 3)
             -- "Eoreg's Insult",        -- level 122, LS (push, timer 3)
             "Nord's Disdain",   -- level 118, NoS (nopush, timer 6)
@@ -214,6 +215,7 @@ local _ClassConfig = {
         ['InsultSong2'] = {
             --Keep these two sets identical so timers will always be different unless people skip spells (which is their problem)
             -- "Cutting Insult X",      -- level 127, SoR (push, timer 6)
+            "Cutting Disdain X", -- Level 128, FoF (nopush, timer 6)
             "Yaran's Disdain",  -- level 123, TOB (nopush, timer 3)
             -- "Eoreg's Insult",        -- level 122, LS (push, timer 3)
             "Nord's Disdain",   -- level 118, NoS (nopush, timer 6)
@@ -240,6 +242,7 @@ local _ClassConfig = {
         },
         ['DichoSong'] = {
             -- DichoSong Level Range - 101+
+            "Diametric Psalm",  -- Level 126, FoF
             "Reciprocal Psalm", -- level 121, ToB
             "Ecliptic Psalm",   -- level 116, NoS
             "Composite Psalm",  -- level 111, CoV
@@ -526,6 +529,7 @@ local _ClassConfig = {
             "Aria of Asceticism", -- level 45, LoY (poison/disease only)
         },
         ['AllianceSong'] = {
+            "Pact of Sticks and Stones",        -- Level 130, FoF
             "Covariance of Sticks and Stones",  -- level 125, ToB
             "Conjunction of Sticks and Stones", -- level 120, NoS
             "Coalition of Sticks and Stones",   -- level 115, CoV
@@ -561,6 +565,9 @@ local _ClassConfig = {
             "Reflexive Retort",
             "Reflexive Rejoinder",
             "Reflexive Rebuttal",
+        },
+        ['Demeanor'] = {
+            "Troubadour's Demeanor", -- Level 126, FoF
         },
         ['ChordsAE'] = {
             -- ChordsAE only work if target is not moving on Live
@@ -1004,6 +1011,17 @@ local _ClassConfig = {
                 cond = function(self, discSpell)
                     local pct = Config:GetSetting('GroupManaPct')
                     return (mq.TLO.Group.LowMana(pct)() or -1) >= Config:GetSetting('GroupManaCt')
+                end,
+            },
+            {
+                name = "Demeanor",
+                type = "Disc",
+                load_cond = function(self)
+                    return Core.GetResolvedActionMapItem('Demeanor') and (Config:GetSetting('UseFireDots') or Config:GetSetting('UseIceDots') or
+                        Config:GetSetting('UsePoisonDots') or Config:GetSetting('UseDiseaseDots'))
+                end,
+                cond = function(self, discSpell)
+                    return Casting.SelfBuffCheck(discSpell)
                 end,
             },
             {

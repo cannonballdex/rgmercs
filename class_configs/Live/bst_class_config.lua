@@ -292,6 +292,7 @@ return {
             "Dissident Fury",  -- Level 106
             "Composite Fury",  -- Level 111
             "Ecliptic Fury",   -- Level 116
+            "Diametric Fury",  -- Level 126
             "Reciprocal Fury", -- Level 121
         },
         ['HealSpell'] = {
@@ -545,6 +546,7 @@ return {
             "Venomous Covenant",    -- Level 108
             "Venomous Coalition",   -- Level 113
             "Venomous Conjunction", -- Level 118
+            "Venomous Pact", -- Level 128
             "Venomous Covariance",  -- Level 123
         },
         ['PetBlockSpell'] = {
@@ -572,6 +574,7 @@ return {
             "Auspice of Esianti",    -- Level 107
             "Auspice of Kildrukaun", -- Level 112
             "Auspice of Valia",      -- Level 117
+            "Auspice of Shadows VII", -- Level 127
             "Auspice of Usira",      -- Level 122
         },
         ['PetHotSpell'] = {
@@ -734,8 +737,11 @@ return {
             "Venon's Vindication",
             "Ikatiar's Vindication",
             "Kejaan's Vindication",
-            "Ikatiar's Vindication",
             "Xanathan's Vindication", -- Level 125
+            "Al`ele's Vindication VI", -- Level 130
+        },
+        ['Demeanor'] = {
+            "Apostetrios' Demeanor", -- Level 129
         },
     },
     ['HealRotationOrder'] = {
@@ -1179,6 +1185,13 @@ return {
             },
         },
         ['Weaves'] = {
+            {
+                name = "Demeanor",
+                type = "Disc",
+                cond = function(self, discSpell, target)
+                    return Casting.SelfBuffCheck(discSpell)
+                end,
+            },
             {
                 name = "Summon Companion",
                 type = "AA",

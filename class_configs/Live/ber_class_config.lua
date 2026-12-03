@@ -51,6 +51,7 @@ return {
             "Dissident Rage",
             "Composite Rage",
             "Ecliptic Rage",
+            "Diametric Rage",  -- Level 126
             "Reciprocal Rage",
         },
         ['Dfrenzy'] = {
@@ -132,6 +133,7 @@ return {
             "Mangler's Covenant",
             "Vindicator's Coalition",
             "Conqueror's Conjunction",
+            "Obliterator's Pact",       -- Level 130
             "Eviscerator's Covariance",
 
         },
@@ -151,6 +153,7 @@ return {
             "Arcsteel",
             "Arcslash",
             "Arcshear",
+            "Arcblade VII", -- Level 129
             "Arcscale",
         },
         ['AEVicious'] = {
@@ -750,10 +753,10 @@ return {
             },
             {
                 name = "Alliance",
-                type = "spell",
-                cond = function(self, spell)
-                    return Config:GetSetting('DoAlliance') and Casting.CanAlliance() and
-                        not Casting.TargetHasBuff(spell)
+                type = "Disc",
+                load_cond = function() return Config:GetSetting('DoAlliance') end,
+                cond = function(self, discSpell)
+                    return not Casting.TargetHasBuff(discSpell.Trigger(1))
                 end,
             },
             {

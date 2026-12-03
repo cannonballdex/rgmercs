@@ -329,6 +329,7 @@ local _ClassConfig = {
             "Concordant Disruption",
             "Confluent Disruption",
             "Penumbral Disruption",
+            "Harmonious Disruption VI", -- Level 128
             "Paradoxical Disruption",
         },
         ['CloakHP'] = {
@@ -631,6 +632,7 @@ local _ClassConfig = {
             "Dissident Fang",
             "Composite Fang",
             "Ecliptic Fang",
+            "Diametric Fang",  -- Level 126
             "Reciprocal Fang",
         },
         ['PowerTapAC'] = {
@@ -713,6 +715,7 @@ local _ClassConfig = {
             "Bloodletting Alliance",
             "Bloodletting Covenant",
             "Bloodletting Conjunction",
+            "Bloodletting Pact", -- Level 129
             "Bloodletting Covariance",
         },
         ['InfluenceDisc'] = {
@@ -721,6 +724,7 @@ local _ClassConfig = {
             "Impenitent Influence",
             "Impertinent Influence",
             "Ignominious Influence",
+            "Insolent Influence VII", -- Level 127
             "Incensive Influence",
         },
         ['HateBuff'] = {         --9 minute reuse makes these somewhat ridiculous to gem on the fly.

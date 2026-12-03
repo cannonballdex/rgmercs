@@ -408,6 +408,7 @@ local _ClassConfig = {
             "Dissident Fusillade",
             "Composite Fusillade",
             "Ecliptic Fusillade",
+            "Diametric Fusillade",  -- Level 126
             "Reciprocal Fusillade",
         },
         ["SummerNuke"] = {
@@ -858,6 +859,7 @@ local _ClassConfig = {
             "Wildstalker's Covenant",
             "Arbor Stalker's Coalition",
             "Dusksage Stalker's Conjunction",
+            "Grovestalker's Covariance",      -- Level 128
             "Fernstalker's Covariance",
         },
         ["Cloak"] = {
@@ -906,6 +908,7 @@ local _ClassConfig = {
             "Focused Gale of Blades",
             "Focused Blizzard of Blades",
             "Focused Tempest of Blades",
+            "Focused Storm of Blades VII",   -- Level 129
             "Focused Maelstrom of Blades",
         },
         ["ReflexSlashHeal"] = {
@@ -930,6 +933,9 @@ local _ClassConfig = {
             "Barrage of Arrows",
             "Arc of Arrows",
             "Hail of Arrows",
+        },
+        ['Demeanor'] = {
+            "Grovestalker's Demeanor", -- Level 130
         },
     },
     -- These are handled differently from normal rotations in that we try to make some intelligent decisions about which spells to use instead
@@ -1418,6 +1424,13 @@ local _ClassConfig = {
             },
         },
         ['DPS'] = {
+            {
+                name = "Demeanor",
+                type = "Disc",
+                cond = function(self, discSpell, target)
+                    return Casting.SelfBuffCheck(discSpell)
+                end,
+            },
             {
                 name = "ArrowOpener",
                 type = "Spell",

@@ -532,6 +532,7 @@ local _ClassConfig = {
             "Composite Winds",
             "Dissident Winds",
             "Dichotomic Winds",
+            "Diametric Winds",  -- Level 126
             "Reciprocal Winds",
         },
         ['WinterFireDD'] = {

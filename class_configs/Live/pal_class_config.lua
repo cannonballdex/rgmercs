@@ -173,6 +173,7 @@ local _ClassConfig = {
             "Concordant Blessing",
             "Confluent Blessing",
             "Penumbral Blessing",
+            "Harmonious Blessing VI", -- Level 128
             "Paradoxical Blessing",
         },
         ["DebuffNuke"] = {
@@ -346,6 +347,7 @@ local _ClassConfig = {
             "Splash of Exaltation",
         },
         ["HealTaunt"] = {
+            "Valiant Deflection VII",    -- Level 129
             "Valiant Defiance",
             "Valiant Disruption",
             "Valiant Deflection",
@@ -570,6 +572,7 @@ local _ClassConfig = {
             "Dissident Force",
             "Composite Force",
             "Ecliptic Force",
+            "Diametric Force",          -- Level 126
             "Reciprocal Force",
         },
         ["PurityCure"] = { --- Purity Cure Poison/Diease Cure Half Power to curse
@@ -695,6 +698,7 @@ local _ClassConfig = {
         },
         ["Penitent"] = {
             -- Penitent Armor Discipline Timer 11
+            "Reverent Penitence VII", -- Level 127
             "Avowed Penitence",
             "Fervent Penitence",
             "Reverent Penitence",

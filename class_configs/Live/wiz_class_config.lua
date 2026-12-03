@@ -30,6 +30,7 @@ return {
     },
     ['AbilitySets']   = {
         ['AllianceSpell'] = {
+            "Frostbound Pact", -- Level 127
             "Frostbound Covariance",
             "Frostbound Conjunction",
             "Frostbound Coalition",
@@ -155,6 +156,7 @@ return {
         },
         ['VortexNuke'] = {
             -- NOTE: ${Spell[${VortexNuke}].ResistType} can be used to determine which resist type is getting debuffed
+            "Mana Vortex IX",       -- Level 128
             "Chromospheric Vortex",
             "Shadebright Vortex",
             "Thaumaturgic Vortex",
@@ -379,6 +381,7 @@ return {
             "Twincast",
         },
         ['GambitSpell'] = {
+            "Bucolic Gambit VII",   -- Level 130
             "Contemplative Gambit",
             "Anodyne Gambit",
             "Idyllic Gambit",
