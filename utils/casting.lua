@@ -829,10 +829,11 @@ function Casting.BurnCheck()
         ((Targeting.GetXTHaterCount() >= Config:GetSetting('BurnMobCount')) or (Globals.AutoTargetIsNamed and Config:GetSetting('BurnNamed')))
     local alwaysBurn = (Config:GetSetting('BurnAlways') and Config:GetSetting('BurnAuto'))
     local forcedBurn = Targeting.ForceBurnTargetID > 0 and Targeting.ForceBurnTargetID == mq.TLO.Target.ID()
+    local groupAggroBurn = Config:GetSetting('AssistOnGroupAggro') and Globals.GroupAggroTargetID > 0 and Globals.GroupAggroTargetID == Globals.AutoTargetID
 
     local previousBurnState = Globals.LastBurnCheck
 
-    Globals.LastBurnCheck = autoBurn or alwaysBurn or forcedBurn
+    Globals.LastBurnCheck = autoBurn or alwaysBurn or forcedBurn or groupAggroBurn
 
     if Globals.LastBurnCheck ~= previousBurnState then
         Logger.log_info("BurnCheck: Burn state changed to %s.", tostring(Globals.LastBurnCheck))

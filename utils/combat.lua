@@ -14,6 +14,50 @@ local Events    = require("utils.events")
 
 local Combat    = { _version = '1.0', _name = "Combat", _author = 'Cannonballdex', }
 Combat.__index  = Combat
+Combat.AssistStall = { id = 0, since = 0, announced = false, }
+
+--- Returns true if the target is attacking someone other than the main assist, and flags it for a burn.
+--- @param targetId number The target's spawn ID.
+--- @return boolean
+function Combat.TargetAggroOnGroup(targetId)
+    if not Config:GetSetting('AssistOnGroupAggro') or (targetId or 0) == 0 then return false end
+    if Globals.GroupAggroTargetID == targetId then return true end
+    local target = mq.TLO.Target
+    if not target() or target.ID() ~= targetId then return false end
+    local holder = target.AggroHolder
+    if not holder() or holder.Type() == "NPC" or (holder.CleanName() or "") == Globals.MainAssist then return false end
+    Globals.GroupAggroTargetID = targetId
+    Logger.log_warn("\ayAssist\ax: %s is on %s, assisting and burning.", target.CleanName() or "target", holder.CleanName() or "someone")
+    return true
+end
+
+--- Returns true if the target is low enough to assist on, or has sat above the assist percent for AssistStallSeconds while in range.
+--- @param targetId number The target's spawn ID.
+--- @param pctHPs number The target's current health percent.
+--- @param inRange boolean True if the target is within assist range.
+--- @return boolean
+function Combat.AssistHPReached(targetId, pctHPs, inRange)
+    if pctHPs <= Config:GetSetting('AutoAssistAt') then return true end
+    if inRange and Combat.TargetAggroOnGroup(targetId) then return true end
+    local stallSecs = Config:GetSetting('AssistStallSeconds') or 0
+    local stall = Combat.AssistStall
+    if stallSecs <= 0 or not inRange or (targetId or 0) == 0 then
+        stall.id = 0
+        return false
+    end
+    local now = Globals.GetTimeSeconds()
+    if stall.id ~= targetId then
+        stall.id, stall.since, stall.announced = targetId, now, false
+        return false
+    end
+    if now - stall.since < stallSecs then return false end
+    if not stall.announced then
+        stall.announced = true
+        Logger.log_warn("\ayAssist\ax: %s has been above %d%% for %d seconds, assisting anyway.",
+            mq.TLO.Spawn(targetId).CleanName() or "target", Config:GetSetting('AutoAssistAt'), stallSecs)
+    end
+    return true
+end
 
 --- Returns the current live combat state based on XTarget hater count.
 --- @return string "Combat" if there are active haters, "Downtime" otherwise.
@@ -109,7 +153,7 @@ function Combat.EngageTarget(autoTargetId)
     Logger.log_verbose("\awNOTICE:\ax EngageTarget(%s) Checking for valid Target.", Targeting.GetTargetCleanName())
 
     if target() and (target.ID() or 0) == autoTargetId and Targeting.GetTargetDistance() <= Config:GetSetting('AssistRange') then
-        if (Targeting.GetTargetPctHPs() <= Config:GetSetting('AutoAssistAt') or Core.IAmMA()) and not Targeting.GetTargetDead(target) then
+        if (Combat.AssistHPReached(autoTargetId, Targeting.GetTargetPctHPs(), true) or Core.IAmMA()) and not Targeting.GetTargetDead(target) then
             if not mq.TLO.Me.Combat() then
                 Core.SafeCallClassHelper("PreEngage", "PreEngage", target)
             end
@@ -193,7 +237,7 @@ function Combat.MercEngage()
     local merc = mq.TLO.Me.Mercenary
 
     if merc() and Targeting.GetTargetID() == Globals.AutoTargetID and Targeting.GetTargetDistance() < Config:GetSetting('AssistRange') then
-        if Targeting.GetTargetPctHPs() <= Config:GetSetting('AutoAssistAt') or                         -- Hit Assist HP
+        if Combat.AssistHPReached(Targeting.GetTargetID(), Targeting.GetTargetPctHPs(), true) or       -- Hit Assist HP
             merc.Class.ShortName():lower() == "clr" or                                                 -- Cleric can engage right away
             (merc.Class.ShortName():lower() == "war" and mq.TLO.Group.MainTank.ID() == merc.ID()) then -- Merc is our Main Tank
             return true
@@ -820,7 +864,7 @@ function Combat.OkToEngage(autoTargetId)
             return true
         else
             local distanceCheck = Targeting.GetTargetDistance() < Config:GetSetting('AssistRange')
-            local assistHPCheck = Targeting.GetTargetPctHPs() <= Config:GetSetting('AutoAssistAt')
+            local assistHPCheck = Combat.AssistHPReached(targetId, Targeting.GetTargetPctHPs(), distanceCheck)
             local hostileCheck = Config:GetSetting('TargetNonAggressives') or target.Aggressive()
             local forcedTarget = Globals.ForceTargetID > 0 and targetId == Globals.ForceTargetID
             local forcedCombat = Globals.ForceCombatID > 0 and targetId == Globals.ForceCombatID
@@ -871,7 +915,7 @@ end
 function Combat.ShouldDoCamp()
     return
         (Targeting.GetXTHaterCount() == 0 and Globals.AutoTargetID == 0) or
-        (not Core.IsTanking() and Targeting.GetAutoTargetPctHPs() > Config:GetSetting('AutoAssistAt'))
+        (not Core.IsTanking() and not (Combat.AssistStall.announced and Globals.AutoTargetID == Combat.AssistStall.id) and Globals.GroupAggroTargetID ~= Globals.AutoTargetID and Targeting.GetAutoTargetPctHPs() > Config:GetSetting('AutoAssistAt'))
 end
 
 --- Navigates back to camp if ReturnToCamp is enabled and we are outside the camp radius.
