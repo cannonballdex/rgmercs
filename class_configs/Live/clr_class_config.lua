@@ -461,6 +461,7 @@ local _ClassConfig = {
             "Unified Hand of Assurance",
             "Unified Hand of the Diabo",
             "Unified Hand of Helmsbane",
+            "Unified Hand of Sharosh",
         },
         ['AbsorbAura'] = {
             ----Aura Buffs - Aura Name is seperate than the buff name
@@ -538,6 +539,7 @@ local _ClassConfig = {
             "Hand of Sincere Infusion",
             "Hand of Unyielding Infusion",
             "Hand of Avowed Infusion",
+            "Hand of Holy Infusion VII",
         },
         ['SingleElixir'] = {
             "Eminent Elixir",   -- 127
