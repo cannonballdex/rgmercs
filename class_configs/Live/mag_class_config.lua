@@ -71,6 +71,46 @@ local function inventoryCountByName(itemName)
     return tonumber(mq.TLO.FindItemCount(string.format("=%s", itemName))()) or 0
 end
 
+local PET_ITEM_TIERS = { "Exigent", "Imperious", "Mutinous", "Insurgent", "Imperative", "Forbearing", "Valorous", "Arcane", }
+local SPELL_RANK_SUFFIXES = { "", " Rk. II", " Rk. III", }
+local summonSetItemIds = {}
+
+local function summonItemIdsForSet(setName)
+    if summonSetItemIds[setName] then return summonSetItemIds[setName] end
+    local names = _ClassConfig and _ClassConfig.AbilitySets and _ClassConfig.AbilitySets[setName]
+    if not names or #names == 0 then return {} end
+    local ids, seen = {}, {}
+    for i = #names, 1, -1 do
+        for _, suffix in ipairs(SPELL_RANK_SUFFIXES) do
+            local id = mq.TLO.Spell(names[i] .. suffix).Base(1)() or 0
+            if id > 0 and not seen[id] then
+                seen[id] = true
+                table.insert(ids, id)
+            end
+        end
+    end
+    summonSetItemIds[setName] = ids
+    return ids
+end
+
+local function findSummonedItem(setName, currentItemId, kind)
+    if (currentItemId or 0) > 0 then
+        local item = mq.TLO.FindItem(currentItemId)
+        if item() then return item end
+    end
+    for _, id in ipairs(summonItemIdsForSet(setName)) do
+        local item = mq.TLO.FindItem(id)
+        if item() then return item end
+    end
+    if kind then
+        for _, tier in ipairs(PET_ITEM_TIERS) do
+            local item = mq.TLO.FindItem(string.format("Summoned: %s %s", tier, kind))
+            if item() then return item end
+        end
+    end
+    return nil
+end
+
 local function selfHasModRod(itemId)
     if inventoryCountById(itemId) > 0 then return true end
     for _, name in ipairs(MOD_ROD_ITEM_NAMES) do
@@ -1750,38 +1790,28 @@ end
                 name = "EarthPetItemUse",
                 type = "CustomFunc",
                 cond = function(self)
-                    if not self.ResolvedActionMap['EarthPetItemSummon'] then return false end
-                    local baseItem = self.ResolvedActionMap['EarthPetItemSummon'].RankName.Base(1)()
-                    return mq.TLO.FindItemCount(baseItem)() >= 1
+                    local spell = self.ResolvedActionMap['EarthPetItemSummon']
+                    return findSummonedItem("EarthPetItemSummon", spell and spell.RankName.Base(1)(), "Servant") ~= nil
                 end,
                 custom_func = function(self)
-                    if not self.ResolvedActionMap['EarthPetItemSummon'] then return false end
-                    local baseItem = self.ResolvedActionMap['EarthPetItemSummon'].RankName.Base(1)()
-                    if mq.TLO.FindItemCount(baseItem)() >= 1 then
-                        local invItem = mq.TLO.FindItem(baseItem)
-                        return Casting.UseItem(invItem.Name(), Globals.AutoTargetID)
-                    end
-
-                    return false
+                    local spell = self.ResolvedActionMap['EarthPetItemSummon']
+                    local invItem = findSummonedItem("EarthPetItemSummon", spell and spell.RankName.Base(1)(), "Servant")
+                    if not invItem then return false end
+                    return Casting.UseItem(invItem.Name(), Globals.AutoTargetID)
                 end,
             },
             {
                 name = "FirePetItemUse",
                 type = "CustomFunc",
                 cond = function(self)
-                    if not self.ResolvedActionMap['FirePetItemSummon'] then return false end
-                    local baseItem = self.ResolvedActionMap['FirePetItemSummon'].RankName.Base(1)()
-                    return mq.TLO.FindItemCount(baseItem)() >= 1
+                    local spell = self.ResolvedActionMap['FirePetItemSummon']
+                    return findSummonedItem("FirePetItemSummon", spell and spell.RankName.Base(1)(), "Minion") ~= nil
                 end,
                 custom_func = function(self)
-                    if not self.ResolvedActionMap['FirePetItemSummon'] then return false end
-                    local baseItem = self.ResolvedActionMap['FirePetItemSummon'].RankName.Base(1)()
-                    if mq.TLO.FindItemCount(baseItem)() >= 1 then
-                        local invItem = mq.TLO.FindItem(baseItem)
-                        return Casting.UseItem(invItem.Name(), Globals.AutoTargetID)
-                    end
-
-                    return false
+                    local spell = self.ResolvedActionMap['FirePetItemSummon']
+                    local invItem = findSummonedItem("FirePetItemSummon", spell and spell.RankName.Base(1)(), "Minion")
+                    if not invItem then return false end
+                    return Casting.UseItem(invItem.Name(), Globals.AutoTargetID)
                 end,
             },
             { --Chest Click, name function stops errors in rotation window when slot is empty
@@ -1899,13 +1929,10 @@ end
                 name = "FireOrbItem",
                 type = "CustomFunc",
                 custom_func = function(self)
-                    if not self.ResolvedActionMap['FireOrbSummon'] then return false end
-                    local baseItem = self.ResolvedActionMap['FireOrbSummon'].RankName.Base(1)() or "None"
-                    if mq.TLO.FindItemCount(baseItem)() == 1 then
-                        local invItem = mq.TLO.FindItem(baseItem)
-                        return Casting.UseItem(invItem.Name(), Globals.AutoTargetID)
-                    end
-                    return false
+                    local spell = self.ResolvedActionMap['FireOrbSummon']
+                    local invItem = findSummonedItem("FireOrbSummon", spell and spell.RankName.Base(1)())
+                    if not invItem then return false end
+                    return Casting.UseItem(invItem.Name(), Globals.AutoTargetID)
                 end,
             },
         },
@@ -2097,7 +2124,7 @@ end
                     if not spell() then return false end
                     local myId = Casting.GetUseableSpellId(spell) -- Adjust for possible unsubbed accounts
                     local baseItem = mq.TLO.Spell(myId).Base(1)() or 0
-                    return baseItem > 0 and mq.TLO.FindItemCount(baseItem)() == 0
+                    return baseItem > 0 and findSummonedItem("FireOrbSummon", baseItem) == nil
                 end,
                 post_activate = function(self, spell, success)
                     if success then
@@ -2112,7 +2139,7 @@ end
                     if not spell() then return false end
                     local myId = Casting.GetUseableSpellId(spell) -- Adjust for possible unsubbed accounts
                     local baseItem = mq.TLO.Spell(myId).Base(1)() or 0
-                    return baseItem > 0 and mq.TLO.FindItemCount(baseItem)() == 0
+                    return baseItem > 0 and findSummonedItem("EarthPetItemSummon", baseItem, "Servant") == nil
                 end,
                 post_activate = function(self, spell, success)
                     if success then
@@ -2127,7 +2154,7 @@ end
                     if not spell() then return false end
                     local myId = Casting.GetUseableSpellId(spell) -- Adjust for possible unsubbed accounts
                     local baseItem = mq.TLO.Spell(myId).Base(1)() or 0
-                    return baseItem > 0 and mq.TLO.FindItemCount(baseItem)() == 0
+                    return baseItem > 0 and findSummonedItem("FirePetItemSummon", baseItem, "Minion") == nil
                 end,
                 post_activate = function(self, spell, success)
                     if success then
