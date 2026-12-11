@@ -1225,8 +1225,7 @@ local _ClassConfig = {
                 name = "Blessing of Ro",
                 type = "AA",
                 cond = function(self, aaName, target)
-                    local aaSpell = Casting.GetAASpell(aaName)
-                    return Casting.DetAACheck(aaName) and Casting.ReagentCheck(aaSpell and aaSpell.Trigger(1) or aaName)
+                    return Casting.DetAACheck(aaName) and Casting.ReagentCheck(Casting.GetAASpell(aaName))
                 end,
             },
             {
