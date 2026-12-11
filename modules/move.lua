@@ -312,6 +312,24 @@ Module.DefaultConfig   = {
         Default = false,
         ConfigType = "Advanced",
     },
+    ['CampExceedRadius'] = {
+        DisplayName = "Camp Exceed Distance",
+        Group = "Movement",
+        Header = "Following",
+        Category = "Camp",
+        Index = 5,
+        Tooltip = "Turn camp off if not pulling and your current distance from the camp is greater than this value. Closer than this, you walk back to camp.",
+        Default = 400,
+        Min = 100,
+        Max = 5000,
+        Warning = function()
+            if Config:GetSetting('CampExceedRadius') <= Config:GetSetting('AutoCampRadius') then
+                return true, "Warning: Camp Exceed Distance is at or below Camp Radius - camp will turn off as soon as you exceed the radius."
+            end
+            return false, ""
+        end,
+        ConfigType = "Advanced",
+    },
 }
 
 Module.CommandHandlers = {
@@ -341,6 +359,13 @@ Module.CommandHandlers = {
         about = "Clear your current camp.",
         handler = function(self, _)
             self:CampOff()
+        end,
+    },
+    campfire = {
+        usage = "/rgl campfire",
+        about = "Reset Campfire: destroys your fellowship's campfire if there is one, otherwise drops a new one here.",
+        handler = function(self, _)
+            self.TempSettings.ResetCampfireRequested = true
         end,
     },
 }
@@ -436,6 +461,30 @@ function Module:DestoryCampfire()
         mq.delay("5s", function() return mq.TLO.Me.Fellowship.Campfire() == nil end)
     end
     mq.TLO.Window("FellowshipWnd").DoClose()
+end
+
+--- Destroys the fellowship campfire if there is one, otherwise drops a new one here.
+function Module:ResetCampfire()
+    if mq.TLO.Me.Fellowship.ID() == 0 then
+        Logger.log_info("\ayReset Campfire: you aren't in a fellowship.")
+        return
+    end
+
+    if mq.TLO.Me.Fellowship.Campfire() then
+        Logger.log_info("\ayReset Campfire: destroying the campfire in %s.", mq.TLO.Me.Fellowship.CampfireZone() or "unknown zone")
+        self:DestoryCampfire()
+        if mq.TLO.Me.Fellowship.Campfire() then
+            Logger.log_info("\arReset Campfire: the campfire is still up.")
+        else
+            Logger.log_info("\agReset Campfire: campfire destroyed.")
+        end
+        return
+    end
+
+    local kit = self:GetCampfireTypeID()
+    if kit == 0 then kit = self.Constants.CampfireNameToKit['Regular Fellowship'] end
+    Logger.log_info("\ayReset Campfire: no campfire up, dropping one here.")
+    self:Campfire(kit)
 end
 
 function Module:GetCampfireTypeName()
@@ -636,6 +685,14 @@ function Module:Render()
         end
         Ui.Tooltip("Find more information about Camping by checking the Command List or FAQs in the Options Window.")
 
+        ImGui.SameLine()
+        ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, ImGui.GetStyle().FramePadding.x, 0)
+        if ImGui.Button("Reset Campfire", ImGui.GetWindowWidth() * .3, 25) then
+            self.TempSettings.ResetCampfireRequested = true
+        end
+        ImGui.PopStyleVar(1)
+        Ui.Tooltip("Destroys your fellowship's campfire if there is one, otherwise drops a new one here (needs 3 fellowship members within 100). Same as /rgl campfire.")
+
         local me = mq.TLO.Me
         local distanceToCamp = Math.GetDistance(me.Y(), me.X(), self.TempSettings.AutoCampY or 0, self.TempSettings.AutoCampX or 0)
         if ImGui.BeginTable("CampInfoTable", 2, bit32.bor(ImGuiTableFlags.Borders)) then
@@ -695,6 +752,11 @@ function Module:DoCombatCampCheck()
 end
 
 function Module:GiveTime()
+    if self.TempSettings.ResetCampfireRequested then
+        self.TempSettings.ResetCampfireRequested = false
+        self:ResetCampfire()
+    end
+
     if mq.TLO.Me.Hovering() and Config:GetSetting('ChaseOn') then
         if Config:GetSetting('BreakOnDeath') then
             Logger.log_warn("\awNOTICE:\ax You're dead. I'm not chasing \am%s\ax anymore.",

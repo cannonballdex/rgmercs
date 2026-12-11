@@ -226,17 +226,22 @@ function Module:DestroyDepleted()
 
     local name = slot.Name()
     local power = slot.Power() or 0
-    if power > 0 then return false end
+    if power > 0 then
+        self.warnedSpentName = nil
+        return false
+    end
 
     if not FindChargedPowerSource(name) then
-        local now = Globals.GetTimeSeconds()
-        if now - (self.lastNoSpareWarning or 0) >= 60 then
-            self.lastNoSpareWarning = now
+        -- warn once per spent item, not every check
+        if self.warnedSpentName ~= name then
+            self.warnedSpentName = name
             self.lastAction = string.format("Keeping spent Power Source until a charged one of the same kind is in your bags: %s", name)
             Logger.log_warn("\ayPowerSourceManager: spent \at%s\ay kept - no charged one of the same kind in your bags.", name)
         end
         return false
     end
+
+    self.warnedSpentName = nil
 
     local pulledName = self:PullSlotToCursor()
     if not pulledName then return false end

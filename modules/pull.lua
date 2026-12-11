@@ -2036,6 +2036,11 @@ end
 ---@param pullID number
 ---@return boolean
 function Module:CheckForAbort(pullID, bNavigating)
+    if mq.TLO.Me.Hovering() then
+        Logger.log_debug("\ar ALERT: Aborting pull - we died. \ax")
+        return true
+    end
+
     if self.TempSettings.PausePulls then
         Logger.log_debug("\ar ALERT: Aborting pull - paused at user's request \ax")
         return true
@@ -2457,6 +2462,11 @@ end
 
 ---@return boolean
 function Module:ShouldStopGathering()
+    if mq.TLO.Me.Hovering() then
+        Logger.log_warning("\atPULL::Gather \arDied while gathering, stopping the pull.")
+        return true
+    end
+
     if self.TempSettings.PausePulls or self.TempSettings.AbortPull or Globals.PauseMain or not Config:GetSetting('DoPull') then
         Logger.log_warning("\atPULL::Gather \ayPulling stopped or paused, heading back with %d on XTarget.", Targeting.GetXTHaterCount())
         return true
@@ -3009,7 +3019,10 @@ function Module:GiveTime()
         mq.delay("2s", function() return not mq.TLO.Navigation.Active() end)
     end
 
-    if self:IsPullMode("Normal") or self:IsPullMode("Chain") then
+    if mq.TLO.Me.Hovering() then
+        Logger.log_warning("\atPULL \arDied during the pull, not returning to camp.")
+        Movement:DoNav(false, "stop log=off")
+    elseif self:IsPullMode("Normal") or self:IsPullMode("Chain") then
         -- Nav back to camp.
         self:SetPullState(PullStates.PULL_RETURN_TO_CAMP, string.format("Camp Loc: %0.2f %0.2f %0.2f", start_y, start_x, start_z))
 
@@ -3017,7 +3030,7 @@ function Module:GiveTime()
         Movement:DoNav(false, "locyxz %0.2f %0.2f %0.2f log=off %s", start_y, start_x, start_z, Config:GetSetting('PullBackwards') and "facing=backward" or "")
         mq.delay("5s", function() return mq.TLO.Navigation.Active() end)
 
-        while mq.TLO.Navigation.Active() and (combat_state == "Downtime" or Targeting.GetXTHaterCount() > 0) do
+        while mq.TLO.Navigation.Active() and not mq.TLO.Me.Hovering() and (combat_state == "Downtime" or Targeting.GetXTHaterCount() > 0) do
             Logger.log_super_verbose("Pathing to camp...")
             if mq.TLO.Me.State():lower() == "feign" or mq.TLO.Me.Sitting() then
                 Logger.log_debug("PULL:Standing up to Engage Target")
