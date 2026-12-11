@@ -8,8 +8,8 @@
 --
 -- For Rogues and Bards only (the only classes with a real self-invis to travel
 -- safely). Periodically scans for reachable corpses in priority order (group,
--- guild, raid, then DanNet peers), goes invis, drags the corpse back to a safe
--- spot near where you started, drops it, and resumes.
+-- guild, raid, then DanNet peers), goes invis, drags the corpse back to your camp
+-- (or to where you started when you have no camp), drops it, and resumes.
 --
 -- Survives RGMercs updates because it lives in your config folder, not lua/rgmercs.
 
@@ -20,6 +20,7 @@ local Core     = require("utils.core")
 local Config   = require('utils.config')
 local Globals  = require("utils.globals")
 local Logger   = require("utils.logger")
+local Modules  = require("utils.modules")
 local Ui       = require("utils.ui")
 
 local Module   = {
@@ -45,9 +46,15 @@ Module.FAQ = {
     {
         Question = "What order does it recover corpses in?",
         Answer   = "Group corpses first, then guild, then raid, then DanNet peers -- each can be turned off " ..
-            "independently. It only considers corpses between the min and max distance settings, and only ones it " ..
-            "can actually path to.",
-        Settings_Used = "CRDoGroup, CRDoGuild, CRDoRaid, CRDoDanNet, CRMinDistance, CRMaxDistance",
+            "independently. It only considers corpses between the min and max distance settings, only ones it " ..
+            "can actually path to, and skips any corpse with an NPC standing near it.",
+        Settings_Used = "CRDoGroup, CRDoGuild, CRDoRaid, CRDoDanNet, CRMinDistance, CRMaxDistance, CRMobRadius",
+    },
+    {
+        Question = "Where does it take the corpse?",
+        Answer   = "To your camp, when you have one set in this zone. Otherwise back to where you were standing when " ..
+            "it set off. If a trip fails partway (can't reach or can't drag the corpse) it still walks back there.",
+        Settings_Used = "CREnabled",
     },
 }
 
@@ -94,9 +101,18 @@ Module.DefaultConfig = {
         Category = Module._name,
         Index = 5,
         Tooltip = "Ignore corpses farther than this.",
-        Default = 5000,
+        Default = 1000,
         Min = 100,
         Max = 20000,
+    },
+    ['CRMobRadius'] = {
+        DisplayName = "Skip If NPC Within",
+        Category = Module._name,
+        Index = 10,
+        Tooltip = "Skip a corpse when any NPC is within this distance of it. 0 turns the check off.",
+        Default = 75,
+        Min = 0,
+        Max = 500,
     },
     ['CRDoGroup'] = {
         DisplayName = "Recover Group Corpses",
@@ -161,6 +177,12 @@ local function HasHostileXTargets()
     return false
 end
 
+local function NPCNearCorpse(x, y)
+    local radius = Config:GetSetting('CRMobRadius')
+    if not radius or radius <= 0 or not x or not y then return false end
+    return (mq.TLO.SpawnCount(string.format("npc loc %0.2f, %0.2f radius %d", x, y, radius))() or 0) > 0
+end
+
 function Module:New()
     return Base.New(self)
 end
@@ -177,7 +199,33 @@ function Module:ShouldRender()
     return Config:GetSetting('CRShowTab') and true or false
 end
 
---- Drags one corpse back to the spot we started from, then drops it there.
+--- Walks back to x, y, z and waits for the nav to finish (up to ~60 seconds).
+---@param x number
+---@param y number
+---@param z number
+function Module:ReturnTo(x, y, z)
+    Core.DoCmd('/squelch /nav locxyz %s %s %s log=off', x, y, z)
+
+    local timeout = 0
+    while FetchDistance(mq.TLO.Me.X(), mq.TLO.Me.Y(), x, y) >= 20 do
+        if not Alive() then return end
+        if not mq.TLO.Navigation.Active() then
+            Core.DoCmd('/squelch /nav locxyz %s %s %s log=off', x, y, z)
+        end
+        mq.delay(100)
+        timeout = timeout + 1
+        if timeout > 300 then break end
+    end
+
+    timeout = 0
+    while mq.TLO.Navigation.Active() and timeout < 300 do
+        mq.delay(100)
+        timeout = timeout + 1
+    end
+end
+
+--- Drags one corpse to camp (or to the spot we started from when there is no camp), then drops it there.
+--- A trip that fails partway still walks back, so we never get left out at the corpse.
 ---@param corpsid number
 ---@param corpse string
 function Module:Drag(corpsid, corpse)
@@ -201,6 +249,40 @@ function Module:Drag(corpsid, corpse)
     local x = mq.TLO.Me.X()
     local y = mq.TLO.Me.Y()
     local z = mq.TLO.Me.Z()
+
+    local campData = Modules:ExecModule("Movement", "GetCampData")
+    if campData and campData.returnToCamp then
+        x = campData.campSettings.AutoCampX or x
+        y = campData.campSettings.AutoCampY or y
+        z = campData.campSettings.AutoCampZ or z
+    end
+
+    local dragging = self:GoDrag(corpsid, corpse)
+
+    Core.DoCmd('/squelch /multiline ; /stick off; /moveto stop; /nav stop')
+    mq.delay(100)
+
+    self:ReturnTo(x, y, z)
+
+    if dragging then
+        Core.DoCmd('/corpsedrop')
+        mq.delay(500)
+    end
+    Core.DoCmd('/squelch /mqpause off')
+
+    if dragging then
+        self.recoverCount = self.recoverCount + 1
+        self.lastRecovered = corpse
+        self.lastRecoveredAt = os.time()
+        Logger.log_info("\aw[Corpse Drag] \agCorpse recovered: %s", corpse)
+    end
+end
+
+--- Goes invis, travels to the corpse and starts dragging it.
+---@param corpsid number
+---@param corpse string
+---@return boolean True if we are now dragging the corpse.
+function Module:GoDrag(corpsid, corpse)
     local myname = mq.TLO.Me.Name()
 
     -- Bard: go invisible.
@@ -237,7 +319,7 @@ function Module:Drag(corpsid, corpse)
 
     if mq.TLO.Target.ID() ~= corpsid then
         Logger.log_warn("\aw[Corpse Drag] \arFailed to target corpse!")
-        return
+        return false
     end
 
     Core.DoCmd('/dex %s /consent %s', corpse, myname)
@@ -245,18 +327,19 @@ function Module:Drag(corpsid, corpse)
 
     if not Alive() or not mq.TLO.Navigation.PathExists('target')() then
         Logger.log_warn("\aw[Corpse Drag] \arCannot navigate to corpse!")
-        return
+        return false
     end
 
     -- Navigate to the corpse.
     local attempts = 0
     while mq.TLO.Target.Distance() ~= nil and mq.TLO.Target.Distance() >= 21 do
+        if not Alive() then return false end
         if not mq.TLO.Navigation.Active() then
             Core.DoCmd('/nav target log=off')
             attempts = attempts + 1
             if attempts > 100 then
                 Logger.log_warn("\aw[Corpse Drag] \arTimeout reaching corpse!")
-                return
+                return false
             end
         end
         mq.delay(100)
@@ -266,39 +349,11 @@ function Module:Drag(corpsid, corpse)
     if Alive() and mq.TLO.Target.Distance() ~= nil and mq.TLO.Target.Distance() <= 20 then
         Core.DoCmd('/squelch /corpsedrag')
         mq.delay(1000)
-    else
-        Logger.log_warn("\aw[Corpse Drag] \arCannot drag corpse!")
-        return
+        return true
     end
 
-    Core.DoCmd('/squelch /multiline ; /mqpause on; /stick off; /moveto stop; /nav stop')
-    mq.delay(100)
-
-    -- Navigate back to where we started.
-    Core.DoCmd('/squelch /nav locxyz %s %s %s log=off', x, y, z)
-
-    local timeout = 0
-    while FetchDistance(mq.TLO.Me.X(), mq.TLO.Me.Y(), x, y) >= 20 do
-        if not mq.TLO.Navigation.Active() then
-            Core.DoCmd('/squelch /nav locxyz %s %s %s log=off', x, y, z)
-        end
-        mq.delay(100)
-        timeout = timeout + 1
-        if timeout > 300 then break end
-    end
-
-    while mq.TLO.Navigation.Active() do
-        mq.delay(100)
-    end
-
-    Core.DoCmd('/corpsedrop')
-    mq.delay(500)
-    Core.DoCmd('/squelch /mqpause off')
-
-    self.recoverCount = self.recoverCount + 1
-    self.lastRecovered = corpse
-    self.lastRecoveredAt = os.time()
-    Logger.log_info("\aw[Corpse Drag] \agCorpse recovered: %s", corpse)
+    Logger.log_warn("\aw[Corpse Drag] \arCannot drag corpse!")
+    return false
 end
 
 -- Scan `corpses` (nearest-first) for the first one `isMatch` accepts; drag it if reachable.
@@ -345,7 +400,7 @@ function Module:CorpseRecovery()
             local corpsedist = spawn.Distance()
             local corpseguild = spawn.Guild()
 
-            if corpseid and corpsename and corpsedist and corpsedist >= minDistance then
+            if corpseid and corpsename and corpsedist and corpsedist >= minDistance and not NPCNearCorpse(spawn.X(), spawn.Y()) then
                 corpses[#corpses + 1] = { name = corpsename, id = corpseid, dist = corpsedist, guild = corpseguild, }
             end
         end
@@ -398,6 +453,7 @@ function Module:CorpseRecovery()
 
                         if Alive() and corpse_ID and Checked()
                             and corpse_dist and corpse_dist >= minDistance
+                            and not NPCNearCorpse(mq.TLO.NearestSpawn(corpse, spawnedsearch).X(), mq.TLO.NearestSpawn(corpse, spawnedsearch).Y())
                             and mq.TLO.Navigation.PathExists('id ' .. corpse_ID)() then
                             Core.DoCmd('/mqtarget id %s', corpse_ID)
                             mq.delay(500)

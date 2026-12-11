@@ -25,6 +25,7 @@ Module.TempSettings                = {}
 Module.TempSettings.CampZoneId     = 0
 Module.TempSettings.LastCmd        = ""
 Module.TempSettings.NavWasActive   = false
+Module.TempSettings.StuckOnTarget  = {}
 Module.TempSettings.StrafeLeft     = false
 
 Module.Constants                   = {}
@@ -898,7 +899,31 @@ function Module:CheckStuck()
 
     if Nav.Active() and mq.TLO.MoveTo.Moving() then
         Logger.log_warning("\awWARNING:\ax Navigation appears to be trying to MoveTo and Nav at the same time. Stopping MoveTo to attempt to fix stuck.")
-        Movement:StopMoveTo()
+        Movement:StopMoveTo(true)
+    end
+
+    -- Stuck over and over heading for the same spawn: it's out of reach, so stop chasing it for a while.
+    local moveTargetId = Movement:GetMoveTargetId()
+    if moveTargetId > 0 and moveTargetId == Globals.AutoTargetID then
+        local now = Globals.GetTimeSeconds()
+        local stuckOn = self.TempSettings.StuckOnTarget
+        if stuckOn.id ~= moveTargetId or now - (stuckOn.lastAt or 0) > 30 then
+            stuckOn.id, stuckOn.count = moveTargetId, 0
+        end
+        stuckOn.count = stuckOn.count + 1
+        stuckOn.lastAt = now
+
+        if stuckOn.count >= 3 then
+            Logger.log_warning("\awWARNING:\ax Can't reach %s (ID %d) - giving up on moving to it for 60 seconds.",
+                mq.TLO.Spawn(moveTargetId).CleanName() or "target", moveTargetId)
+            Movement:MarkUnreachable(moveTargetId, 60)
+            Movement:DoNav(false, "stop")
+            Movement:StopMoveTo(true)
+            Movement:DoStickCmd("off")
+            self.TempSettings.StuckOnTarget = {}
+            Movement:ResetPositionChangeTimer()
+            return
+        end
     end
 
     Logger.log_warning("\awWARNING:\ax Navigation appears to be stuck")
