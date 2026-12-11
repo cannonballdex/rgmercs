@@ -629,6 +629,7 @@ local _ClassConfig = {
             "Lullaby of Morell",        -- level 65, PoP (up to 68)
             "Dreams of Terris",         -- level 64, PoP (up to 65)
             "Dreams of Thule",          -- level 62, PoP (up to 62)
+            "Ancient: Lullaby of Shadow", -- level 60, SoL (up to 59)
             "Dreams of Ayonae",         -- level 58, SoL (up to 57)
             "Song of Twilight",         -- level 53, RoK (up to 55)
             "Sionachie's Dreams",       -- level 40, SoL (up to 53)
