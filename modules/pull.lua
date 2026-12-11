@@ -207,7 +207,7 @@ Module.DefaultConfig                   = {
         Max = 4,
         FAQ = "What are the different Pull modes and how do they work?",
         Answer = "You can adjust Pull Modes on the Pull module tab.\n\n" ..
-            "Normal: Attempt to pull single mobs back to a static camp location.\n\n" ..
+            "Normal: Attempt to pull single mobs back to a static camp location. Set Gather Count above 1 to bring back several at once.\n\n" ..
             "Chain: Continuously pull single mobs back to a static camp location until the chain count has been reached.\n\n" ..
             "Hunt: Move from target to target within a defined circular area, fighting as you go.\n\n" ..
             "Farm: Move from waypoint to waypoint, hunting mobs in a defined radius from each.",
@@ -343,6 +343,34 @@ Module.DefaultConfig                   = {
             "Once the puller no longer has aggro, it should leave the camp to pull again, until the number of haters on xtarget count matches or exceeds the Chain Count.",
         Min = 1,
         Max = 100,
+    },
+    ['GatherCount']                            = {
+        DisplayName = "Gather Count",
+        Group = "Movement",
+        Header = "Pulling",
+        Category = "Pull Rules",
+        Index = 11,
+        Tooltip = "Normal mode only. How many mobs to have on XTarget before heading back to camp. 1 pulls a single mob as usual.\n" ..
+            "When above 1, after each pull the puller goes straight to the next pull target from where it is, until the count is reached.",
+        Default = 1,
+        Min = 1,
+        Max = 20,
+        FAQ = "Can my puller bring back more than one mob at a time?",
+        Answer = "Yes. In Normal pull mode, set Gather Count above 1.\n\n" ..
+            "After the first pull, the puller picks the next pull target the same way it always does, but from where it is standing, and pulls it too. " ..
+            "It keeps going until there are Gather Count mobs on XTarget, then heads back to camp. It heads back early if it finds nothing to pull or drops below Puller HP %.",
+    },
+    ['GatherCrowdRadius']                      = {
+        DisplayName = "Gather Crowd Radius",
+        Group = "Movement",
+        Header = "Pulling",
+        Category = "Pull Rules",
+        Index = 12,
+        Tooltip = "When Gather Count is above 1, skip a mob as the next gather target if another NPC that isn't already on XTarget is standing this close to it, " ..
+            "since it would likely come along too. 0 turns the check off.",
+        Default = 50,
+        Min = 0,
+        Max = 300,
     },
     ['PullIgnoreTime']                         = {
         DisplayName = "Ignore Timer",
@@ -1756,7 +1784,7 @@ function Module:GetPullableSpawns()
             return false
         end
 
-        if self:IsPullMode("Chain") then
+        if self:IsPullMode("Chain") or self:IsGathering() then
             if Targeting.IsSpawnXTHater(spawn.ID()) then
                 Logger.log_verbose("\atPULL::FindPullTarget \awSpawn \am%s\aw (\at%d\aw) \aoAlready on XTarget -- Skipping", spawn.CleanName(), spawn.ID())
                 return false
@@ -1914,6 +1942,21 @@ function Module:FindTarget()
     end
 
     return 0
+end
+
+---@return boolean
+function Module:IsGathering()
+    return self:IsPullMode("Normal") and Config:GetSetting('GatherCount') > 1
+end
+
+--- Named mobs are never gathered: on the Named list, or a proper name (starts with # or a capital letter).
+---@param spawn MQSpawn
+---@return boolean
+function Module:IsGatherNamed(spawn)
+    if not spawn or not spawn() then return false end
+    if Targeting.IsNamed(spawn) then return true end
+    if (spawn.Name() or ""):sub(1, 1) == "#" then return true end
+    return (spawn.CleanName() or ""):match("^%u") ~= nil
 end
 
 --- Considers a spawn and waits for the reply.
@@ -2185,6 +2228,397 @@ function Module:GetPullStateTargetInfo()
     return string.format("%s(%d) Dist(%d)", Targeting.GetTargetCleanName(), Targeting.GetTargetID(), Targeting.GetTargetDistance())
 end
 
+--- Targets the pull mob and uses the pull ability on it until successFn says it worked or the pull aborts.
+---@param pullAbility table?
+---@param requireLOS string
+---@param maxMove number
+---@param startingXTargs number[]
+---@param customSuccessFn function? Replaces the default success check.
+function Module:UsePullAbility(pullAbility, requireLOS, maxMove, startingXTargs, customSuccessFn)
+    local target = mq.TLO.Target
+    self:SetPullState(PullStates.PULL_PULLING, self:GetPullStateTargetInfo())
+
+    if target and target.ID() > 0 then
+        Logger.log_info("\agPulling %s [%d]", target.CleanName(), target.ID())
+
+        local successFn = function() return Targeting.GetXTHaterCount() > 0 end
+
+        if self:IsPullMode("Chain") then
+            successFn = function() return Targeting.GetXTHaterCount() >= Config:GetSetting('ChainCount') end
+        end
+
+        if customSuccessFn then successFn = customSuccessFn end
+
+        if Config:GetSetting('PullAbility') == PullAbilityIDToName.PetPull then -- PetPull
+            Combat.PetAttack(self.TempSettings.PullID, false)
+            self.TempSettings.PullAttemptStarted = Globals.GetTimeSeconds()
+            while not successFn() do
+                Logger.log_super_verbose("Waiting on pet pull to finish...")
+                Combat.PetAttack(self.TempSettings.PullID, false)
+                if self:IsPullMode("Chain") and Targeting.DiffXTHaterIDs(startingXTargs) then
+                    break
+                end
+
+                if self:CheckForAbort(self.TempSettings.PullID) then
+                    break
+                end
+                mq.delay(10)
+                mq.doevents()
+                Events.DoEvents()
+            end
+
+            Core.SetPetHold()
+            Core.DoCmd("/squelch /pet back off")
+            mq.delay("1s", function() return (mq.TLO.Pet.PlayerState() or 0) == 0 end)
+            Core.DoCmd("/squelch /pet follow")
+        elseif Config:GetSetting('PullAbility') == PullAbilityIDToName.Face then -- Face pull
+            -- Make sure we're looking straight ahead at our mob and delay
+            -- until we're facing them.
+            Core.DoCmd("/look 0")
+
+            mq.delay("3s", function() return mq.TLO.Me.Heading.ShortName() == target.HeadingTo.ShortName() end)
+            self.TempSettings.PullAttemptStarted = Globals.GetTimeSeconds()
+
+            -- We will continue to fire arrows until we aggro our target
+            while not successFn() do
+                Logger.log_super_verbose("Waiting on face pull to finish...")
+
+                Movement:DoNav(false, "id %d distance=%d lineofsight=%s log=off", self.TempSettings.PullID, self:GetPullAbilityRange(), "on")
+
+                if self:IsPullMode("Chain") and Targeting.DiffXTHaterIDs(startingXTargs) then
+                    Logger.log_debug("PULL:\arXtargs changed heading back to camp!")
+                    break
+                end
+
+                if self:CheckForAbort(self.TempSettings.PullID) then
+                    break
+                end
+
+                Modules:ExecModule("Movement", "CheckStuck")
+                mq.delay(10)
+                mq.doevents()
+                Events.DoEvents()
+            end
+        elseif Config:GetSetting('PullAbility') == PullAbilityIDToName.Ranged then -- Ranged pull
+            -- Make sure we're looking straight ahead at our mob and delay
+            -- until we're facing them.
+            Core.DoCmd("/look 0")
+
+            mq.delay("3s", function() return mq.TLO.Me.Heading.ShortName() == target.HeadingTo.ShortName() end)
+            self.TempSettings.PullAttemptStarted = Globals.GetTimeSeconds()
+            self.TempSettings.PullTargetLastDistance = nil
+            self.TempSettings.PullTargetLastCheckTime = nil
+            self.TempSettings.PullRangedLastLogAt = nil
+
+            -- We will continue to fire arrows until we aggro our target
+            while not successFn() do
+                Logger.log_super_verbose("Waiting on ranged pull to finish... %s", Strings.BoolToColorString(successFn()))
+
+                local rangedTargetDistance = Targeting.GetTargetDistance()
+                if rangedTargetDistance > self:GetPullAbilityRange() then
+                    -- if the mob is already closing the gap on its own (chasing our ranged
+                    -- pull), hold position and keep firing instead of running out to meet it --
+                    -- doing both at once was causing the two of us to cross paths and nav
+                    -- repeatedly re-issue to the same unreachable spot.
+                    if not self:IsPullTargetClosing(rangedTargetDistance) then
+                        Logger.log_info("[CAMPNAV:PULL_RANGED] TargetDistance: %d, PullAbilityRange: %d, NavDistance: %d, LOS: %s",
+                            rangedTargetDistance, self:GetPullAbilityRange(), self:GetPullAbilityRange() / 2, requireLOS)
+                        Movement:DoNav(false, "id %d distance=%d lineofsight=%s log=off", self.TempSettings.PullID, self:GetPullAbilityRange() / 2, requireLOS)
+                        mq.delay(maxMove, function()
+                            Modules:ExecModule("Movement", "CheckStuck")
+                            return not mq.TLO.Navigation.Active()
+                        end)
+                    end
+                end
+
+                Core.DoCmd("/ranged %d", self.TempSettings.PullID)
+
+                local rangedLogNow = Globals.GetTimeSeconds()
+                if not self.TempSettings.PullRangedLastLogAt or rangedLogNow - self.TempSettings.PullRangedLastLogAt >= 1 then
+                    Logger.log_info("[PULL:RANGED_FIRE] Firing on %s [%d], Distance: %d, Range: %d",
+                        target.CleanName(), self.TempSettings.PullID, rangedTargetDistance, self:GetPullAbilityRange())
+                    self.TempSettings.PullRangedLastLogAt = rangedLogNow
+                end
+
+                if self:IsPullMode("Chain") and Targeting.DiffXTHaterIDs(startingXTargs) then
+                    break
+                end
+
+                if self:CheckForAbort(self.TempSettings.PullID) then
+                    break
+                end
+
+                Modules:ExecModule("Movement", "CheckStuck")
+                mq.delay(10)
+                mq.doevents()
+                Events.DoEvents()
+            end
+        elseif Config:GetSetting('PullAbility') == PullAbilityIDToName.AutoAttack then -- Auto Attack pull
+            -- Make sure we're looking straight ahead at our mob and delay
+            -- until we're facing them.
+            Core.DoCmd("/look 0")
+
+            mq.delay("3s", function() return mq.TLO.Me.Heading.ShortName() == target.HeadingTo.ShortName() end)
+            self.TempSettings.PullAttemptStarted = Globals.GetTimeSeconds()
+
+            -- We will continue to fire arrows until we aggro our target
+            while not successFn() do
+                Logger.log_super_verbose("Waiting on autoattack pull to finish... %s", Strings.BoolToColorString(successFn()))
+                -- plain /attack toggles, which turned autoattack back off on every other loop
+                Core.DoCmd("/attack on")
+
+                if Targeting.GetTargetDistance() > self:GetPullAbilityRange() then
+                    Logger.log_info("[CAMPNAV:PULL_AUTOATTACK] TargetDistance: %d, PullAbilityRange: %d, NavDistance: %d, LOS: %s",
+                        Targeting.GetTargetDistance(), self:GetPullAbilityRange(), self:GetPullAbilityRange() / 2, requireLOS)
+                    Movement:DoNav(false, "id %d distance=%d lineofsight=%s log=off", self.TempSettings.PullID, self:GetPullAbilityRange() / 2, requireLOS)
+                    mq.delay(maxMove, function()
+                        Modules:ExecModule("Movement", "CheckStuck")
+                        return not mq.TLO.Navigation.Active()
+                    end)
+                end
+
+                if self:IsPullMode("Chain") and Targeting.DiffXTHaterIDs(startingXTargs) then
+                    break
+                end
+
+                if self:CheckForAbort(self.TempSettings.PullID) then
+                    break
+                end
+
+                mq.delay(10)
+                mq.doevents()
+                Events.DoEvents()
+            end
+        elseif pullAbility then -- AA/Spell/Ability pull
+            self.TempSettings.PullAttemptStarted = Globals.GetTimeSeconds()
+            while not successFn() do
+                Logger.log_super_verbose("Waiting on ability pull to finish...%s", Strings.BoolToColorString(successFn()))
+                Targeting.SetTarget(self.TempSettings.PullID, true)
+
+                if mq.TLO.Target.FeetWet() ~= mq.TLO.Me.FeetWet() then
+                    Logger.log_debug("\ar ALERT: Feet wet mismatch - Moving around\ax")
+                    Movement:DoNav(false, "id %d distance=%d lineofsight=%s log=off", self.TempSettings.PullID, Targeting.GetTargetDistance() * 0.9, requireLOS)
+                end
+
+                if Targeting.GetTargetDistance() > self:GetPullAbilityRange() then
+                    Logger.log_info("[CAMPNAV:PULL_ABILITY] TargetDistance: %d, PullAbilityRange: %d, NavDistance: %d, LOS: %s",
+                        Targeting.GetTargetDistance(), self:GetPullAbilityRange(), self:GetPullAbilityRange() / 2, requireLOS)
+                    Movement:DoNav(false, "id %d distance=%d lineofsight=%s log=off", self.TempSettings.PullID, self:GetPullAbilityRange() / 2, requireLOS)
+                    mq.delay(500, function() return mq.TLO.Navigation.Active() end)
+                    mq.delay(maxMove, function()
+                        Modules:ExecModule("Movement", "CheckStuck")
+                        return not mq.TLO.Navigation.Active()
+                    end)
+                end
+
+                if pullAbility.Type:lower() == "ability" then
+                    if mq.TLO.Me.AbilityReady(pullAbility.id)() then
+                        local abilityName = pullAbility.AbilityName
+                        if type(abilityName) == 'function' then abilityName = abilityName() end
+                        Casting.UseAbility(abilityName)
+                    end
+                elseif pullAbility.Type:lower() == "spell" then
+                    local abilityName = pullAbility.AbilityName
+                    if type(abilityName) == 'function' then abilityName = abilityName() end
+                    Casting.UseSpell(abilityName, self.TempSettings.PullID, false, false, 0)
+                elseif pullAbility.Type:lower() == "aa" then
+                    local aaName = pullAbility.AbilityName
+                    if type(aaName) == 'function' then aaName = aaName() end
+                    Casting.UseAA(aaName, self.TempSettings.PullID, false, 0)
+                elseif pullAbility.Type:lower() == "item" then
+                    local itemName = pullAbility.ItemName
+                    if type(itemName) == 'function' then itemName = itemName() end
+                    Logger.log_debug("Attempting to pull with Item: %s", itemName)
+                    Casting.UseItem(itemName, self.TempSettings.PullID)
+                else
+                    Logger.log_error("\arInvalid PullAbilityType: %s :: %s", pullAbility.Type, pullAbility.id)
+                end
+
+                if successFn() then Globals.LastPulledID = self.TempSettings.PullID end
+
+                if self:IsPullMode("Chain") and Targeting.DiffXTHaterIDs(startingXTargs) then
+                    break
+                end
+
+                if self:CheckForAbort(self.TempSettings.PullID) then
+                    break
+                end
+
+                Modules:ExecModule("Movement", "CheckStuck")
+                mq.delay(10)
+                mq.doevents()
+                Events.DoEvents()
+            end
+        else
+            Logger.log_error("\arInvalid PullAbility: \at%d\ar - Please Select a valid Pull Ability\ax", Config:GetSetting('PullAbility'))
+        end
+    end
+end
+
+---@return boolean
+function Module:ShouldStopGathering()
+    if self.TempSettings.PausePulls or self.TempSettings.AbortPull or Globals.PauseMain or not Config:GetSetting('DoPull') then
+        Logger.log_warning("\atPULL::Gather \ayPulling stopped or paused, heading back with %d on XTarget.", Targeting.GetXTHaterCount())
+        return true
+    end
+
+    if mq.TLO.Me.PctHPs() < Config:GetSetting('PullHPPct') then
+        Logger.log_warning("\atPULL::Gather \ayHP below %d%%, heading back with %d on XTarget.", Config:GetSetting('PullHPPct'), Targeting.GetXTHaterCount())
+        return true
+    end
+
+    return false
+end
+
+--- Navs toward a gather target until nav ends, we can see it (if stopAtSight), or it aggroes.
+---@param gatherID number
+---@param distance number
+---@param stopAtSight boolean
+---@return boolean reached False if we gave up or the pull was aborted.
+function Module:NavToGatherTarget(gatherID, distance, stopAtSight)
+    local maxMove = Config:GetSetting('MaxMoveTime') * 1000
+
+    Movement:DoNav(false, "id %d distance=%d lineofsight=on log=off", gatherID, distance)
+    mq.delay(1000, function() return mq.TLO.Navigation.Active() end)
+
+    while mq.TLO.Navigation.Active() do
+        if Targeting.IsSpawnXTHater(gatherID) or (stopAtSight and mq.TLO.Spawn(gatherID).LineOfSight()) then
+            Movement:DoNav(false, "stop log=off")
+            break
+        end
+
+        if self:CheckForAbort(gatherID, true) or maxMove <= 0 then
+            Movement:DoNav(false, "stop log=off")
+            mq.delay("2s", function() return not mq.TLO.Navigation.Active() end)
+            return false
+        end
+
+        Modules:ExecModule("Movement", "CheckStuck")
+        mq.delay(100)
+        mq.doevents()
+        Events.DoEvents()
+        maxMove = maxMove - 100
+    end
+
+    return true
+end
+
+--- Skips a gather target for the rest of this pulling session, like a failed normal pull.
+---@param gatherID number
+---@param reason string
+function Module:SkipGatherTarget(gatherID, reason)
+    Logger.log_warning("\atPULL::Gather \aySkipping %s [%d], %s.", mq.TLO.Spawn(gatherID).CleanName() or "?", gatherID, reason)
+    table.insert(self.TempSettings.PullIgnoreTargets, mq.TLO.Spawn(gatherID))
+end
+
+--- Goes to one more mob and pulls it. Skips it if it can't be reached in time or isn't KOS.
+---@param gatherID number
+---@param pullAbility table?
+---@param requireLOS string
+function Module:GatherOne(gatherID, pullAbility, requireLOS)
+    self.TempSettings.PullID = gatherID
+    self:SetPullState(PullStates.PULL_NAV_TO_TARGET, string.format("Gather Id: %d", gatherID))
+
+    if not self:NavToGatherTarget(gatherID, self:GetPullAbilityRange(), false) then
+        return self:SkipGatherTarget(gatherID, "couldn't reach it in time")
+    end
+    if Targeting.IsSpawnXTHater(gatherID) then return end
+
+    if not mq.TLO.Spawn(gatherID).LineOfSight() then
+        if not self:NavToGatherTarget(gatherID, 15, true) then
+            return self:SkipGatherTarget(gatherID, "couldn't get to where it can be seen")
+        end
+        if Targeting.IsSpawnXTHater(gatherID) then return end
+    end
+
+    mq.delay("2s", function() return not mq.TLO.Me.Moving() end)
+
+    if self:ShouldCheckPullTargetKOS() then
+        local isKOS = self:CheckPullTargetKOS(gatherID)
+        if isKOS == nil then
+            return self:SkipGatherTarget(gatherID, "couldn't see it to consider it")
+        elseif not isKOS then
+            Logger.log_warning("\atPULL::Gather \aySkipping %s [%d], it isn't KOS.", mq.TLO.Spawn(gatherID).CleanName() or "?", gatherID)
+            return
+        end
+    end
+
+    Targeting.SetTarget(gatherID)
+    if mq.TLO.Target.ID() ~= gatherID then return end
+
+    self:UsePullAbility(pullAbility, requireLOS, Config:GetSetting('MaxMoveTime') * 1000, Targeting.GetXTHaterIDs(),
+        function() return Targeting.IsSpawnXTHater(gatherID) end)
+end
+
+--- Counts NPCs within Gather Crowd Radius of a spawn that aren't it and aren't already on XTarget.
+---@param spawn MQSpawn
+---@return number
+function Module:GetGatherCrowdCount(spawn)
+    local radius = Config:GetSetting('GatherCrowdRadius')
+    if radius <= 0 then return 0 end
+
+    local x, y = spawn.X() or 0, spawn.Y() or 0
+    local all = mq.TLO.SpawnCount(string.format("npc loc %0.2f, %0.2f radius %d", x, y, radius))() or 0
+    local haters = mq.TLO.SpawnCount(string.format("npc xtarhater loc %0.2f, %0.2f radius %d", x, y, radius))() or 0
+    return math.max(all - haters - 1, 0)
+end
+
+--- The next pull target from where we are, in normal pull order, leaving out mobs already tried
+--- and mobs with other NPCs standing close to them.
+---@param tried table<number, boolean>
+---@param crowded table<number, boolean>
+---@return number spawnID
+function Module:FindGatherTarget(tried, crowded)
+    local pullTargets, metaData = self:GetPullableSpawns()
+    self.TempSettings.PullTargets = pullTargets
+    self.TempSettings.PullTargetsMetaData = metaData
+
+    for _, spawn in ipairs(pullTargets) do
+        local id = spawn.ID() or 0
+        if id > 0 and not tried[id] and not crowded[id] and self:IsGatherNamed(spawn) then
+            crowded[id] = true
+            Logger.log_warning("\atPULL::Gather \aySkipping %s [%d], it's a named.", spawn.CleanName() or "?", id)
+        elseif id > 0 and not tried[id] and not crowded[id] then
+            local crowd = self:GetGatherCrowdCount(spawn)
+            if crowd == 0 then return id end
+
+            crowded[id] = true
+            Logger.log_warning("\atPULL::Gather \aySkipping %s [%d], %d other mob(s) within %d of it.", spawn.CleanName() or "?", id, crowd,
+                Config:GetSetting('GatherCrowdRadius'))
+        end
+    end
+
+    return 0
+end
+
+--- After the first pull lands, keeps taking the next pull target from where we are until Gather Count mobs are on XTarget.
+---@param pullAbility table?
+---@param requireLOS string
+function Module:GatherMore(pullAbility, requireLOS)
+    local gatherCount = Config:GetSetting('GatherCount')
+    local tried = { [self.TempSettings.PullID] = true, }
+    local crowded = {}
+
+    while Targeting.GetXTHaterCount() < gatherCount do
+        if self:ShouldStopGathering() then break end
+
+        local gatherID = self:FindGatherTarget(tried, crowded)
+        if gatherID == 0 then
+            Logger.log_warning("\atPULL::Gather \ayNothing else to pull, heading back with %d on XTarget.", Targeting.GetXTHaterCount())
+            break
+        end
+
+        tried[gatherID] = true
+        Logger.log_info("\atPULL::Gather \agAdding %s [%d] (%d of %d).", mq.TLO.Spawn(gatherID).CleanName() or "?", gatherID, Targeting.GetXTHaterCount() + 1, gatherCount)
+
+        if mq.TLO.Navigation.PathExists("id " .. gatherID)() then
+            self:GatherOne(gatherID, pullAbility, requireLOS)
+        else
+            Logger.log_warning("\atPULL::Gather \ayNo path to %s [%d], skipping it.", mq.TLO.Spawn(gatherID).CleanName() or "?", gatherID)
+        end
+    end
+end
+
 function Module:GiveTime()
     local combat_state = Combat.GetCachedCombatState()
 
@@ -2204,7 +2638,7 @@ function Module:GiveTime()
                 local s = mq.TLO.Spawn(id)
                 haterNames[#haterNames + 1] = string.format("%s[%d]", s.CleanName() or "?", id)
             end
-            Logger.log_info("[CAMPNAV:PULL_STALL] combat_state=%s, XTHaters=%s, AutoTargetID=%d, AggroTargetID=%d",
+            Logger.log_debug("[CAMPNAV:PULL_STALL] combat_state=%s, XTHaters=%s, AutoTargetID=%d, AggroTargetID=%d",
                 combat_state, #haterNames > 0 and table.concat(haterNames, ", ") or "none", Globals.AutoTargetID or 0, Globals.AggroTargetID or 0)
             self.TempSettings.LastStallLogAt = now
         end
@@ -2558,220 +2992,15 @@ function Module:GiveTime()
             end
         end
 
-        local target = mq.TLO.Target
-        self:SetPullState(PullStates.PULL_PULLING, self:GetPullStateTargetInfo())
+        self:UsePullAbility(pullAbility, requireLOS, maxMove, startingXTargs)
 
-        if target and target.ID() > 0 then
-            Logger.log_info("\agPulling %s [%d]", target.CleanName(), target.ID())
-
-            local successFn = function() return Targeting.GetXTHaterCount() > 0 end
-
-            if self:IsPullMode("Chain") then
-                successFn = function() return Targeting.GetXTHaterCount() >= Config:GetSetting('ChainCount') end
-            end
-
-            if Config:GetSetting('PullAbility') == PullAbilityIDToName.PetPull then -- PetPull
-                Combat.PetAttack(self.TempSettings.PullID, false)
-                self.TempSettings.PullAttemptStarted = Globals.GetTimeSeconds()
-                while not successFn() do
-                    Logger.log_super_verbose("Waiting on pet pull to finish...")
-                    Combat.PetAttack(self.TempSettings.PullID, false)
-                    if self:IsPullMode("Chain") and Targeting.DiffXTHaterIDs(startingXTargs) then
-                        break
-                    end
-
-                    if self:CheckForAbort(self.TempSettings.PullID) then
-                        break
-                    end
-                    mq.delay(10)
-                    mq.doevents()
-                    Events.DoEvents()
-                end
-
-                Core.SetPetHold()
-                Core.DoCmd("/squelch /pet back off")
-                mq.delay("1s", function() return (mq.TLO.Pet.PlayerState() or 0) == 0 end)
-                Core.DoCmd("/squelch /pet follow")
-            elseif Config:GetSetting('PullAbility') == PullAbilityIDToName.Face then -- Face pull
-                -- Make sure we're looking straight ahead at our mob and delay
-                -- until we're facing them.
-                Core.DoCmd("/look 0")
-
-                mq.delay("3s", function() return mq.TLO.Me.Heading.ShortName() == target.HeadingTo.ShortName() end)
-                self.TempSettings.PullAttemptStarted = Globals.GetTimeSeconds()
-
-                -- We will continue to fire arrows until we aggro our target
-                while not successFn() do
-                    Logger.log_super_verbose("Waiting on face pull to finish...")
-
-                    Movement:DoNav(false, "id %d distance=%d lineofsight=%s log=off", self.TempSettings.PullID, self:GetPullAbilityRange(), "on")
-
-                    if self:IsPullMode("Chain") and Targeting.DiffXTHaterIDs(startingXTargs) then
-                        Logger.log_debug("PULL:\arXtargs changed heading back to camp!")
-                        break
-                    end
-
-                    if self:CheckForAbort(self.TempSettings.PullID) then
-                        break
-                    end
-
-                    Modules:ExecModule("Movement", "CheckStuck")
-                    mq.delay(10)
-                    mq.doevents()
-                    Events.DoEvents()
-                end
-            elseif Config:GetSetting('PullAbility') == PullAbilityIDToName.Ranged then -- Ranged pull
-                -- Make sure we're looking straight ahead at our mob and delay
-                -- until we're facing them.
-                Core.DoCmd("/look 0")
-
-                mq.delay("3s", function() return mq.TLO.Me.Heading.ShortName() == target.HeadingTo.ShortName() end)
-                self.TempSettings.PullAttemptStarted = Globals.GetTimeSeconds()
-                self.TempSettings.PullTargetLastDistance = nil
-                self.TempSettings.PullTargetLastCheckTime = nil
-                self.TempSettings.PullRangedLastLogAt = nil
-
-                -- We will continue to fire arrows until we aggro our target
-                while not successFn() do
-                    Logger.log_super_verbose("Waiting on ranged pull to finish... %s", Strings.BoolToColorString(successFn()))
-
-                    local rangedTargetDistance = Targeting.GetTargetDistance()
-                    if rangedTargetDistance > self:GetPullAbilityRange() then
-                        -- if the mob is already closing the gap on its own (chasing our ranged
-                        -- pull), hold position and keep firing instead of running out to meet it --
-                        -- doing both at once was causing the two of us to cross paths and nav
-                        -- repeatedly re-issue to the same unreachable spot.
-                        if not self:IsPullTargetClosing(rangedTargetDistance) then
-                            Logger.log_info("[CAMPNAV:PULL_RANGED] TargetDistance: %d, PullAbilityRange: %d, NavDistance: %d, LOS: %s",
-                                rangedTargetDistance, self:GetPullAbilityRange(), self:GetPullAbilityRange() / 2, requireLOS)
-                            Movement:DoNav(false, "id %d distance=%d lineofsight=%s log=off", self.TempSettings.PullID, self:GetPullAbilityRange() / 2, requireLOS)
-                            mq.delay(maxMove, function()
-                                Modules:ExecModule("Movement", "CheckStuck")
-                                return not mq.TLO.Navigation.Active()
-                            end)
-                        end
-                    end
-
-                    Core.DoCmd("/ranged %d", self.TempSettings.PullID)
-
-                    local rangedLogNow = Globals.GetTimeSeconds()
-                    if not self.TempSettings.PullRangedLastLogAt or rangedLogNow - self.TempSettings.PullRangedLastLogAt >= 1 then
-                        Logger.log_info("[PULL:RANGED_FIRE] Firing on %s [%d], Distance: %d, Range: %d",
-                            target.CleanName(), self.TempSettings.PullID, rangedTargetDistance, self:GetPullAbilityRange())
-                        self.TempSettings.PullRangedLastLogAt = rangedLogNow
-                    end
-
-                    if self:IsPullMode("Chain") and Targeting.DiffXTHaterIDs(startingXTargs) then
-                        break
-                    end
-
-                    if self:CheckForAbort(self.TempSettings.PullID) then
-                        break
-                    end
-
-                    Modules:ExecModule("Movement", "CheckStuck")
-                    mq.delay(10)
-                    mq.doevents()
-                    Events.DoEvents()
-                end
-            elseif Config:GetSetting('PullAbility') == PullAbilityIDToName.AutoAttack then -- Auto Attack pull
-                -- Make sure we're looking straight ahead at our mob and delay
-                -- until we're facing them.
-                Core.DoCmd("/look 0")
-
-                mq.delay("3s", function() return mq.TLO.Me.Heading.ShortName() == target.HeadingTo.ShortName() end)
-                self.TempSettings.PullAttemptStarted = Globals.GetTimeSeconds()
-
-                -- We will continue to fire arrows until we aggro our target
-                while not successFn() do
-                    Logger.log_super_verbose("Waiting on autoattack pull to finish... %s", Strings.BoolToColorString(successFn()))
-                    -- plain /attack toggles, which turned autoattack back off on every other loop
-                    Core.DoCmd("/attack on")
-
-                    if Targeting.GetTargetDistance() > self:GetPullAbilityRange() then
-                        Logger.log_info("[CAMPNAV:PULL_AUTOATTACK] TargetDistance: %d, PullAbilityRange: %d, NavDistance: %d, LOS: %s",
-                            Targeting.GetTargetDistance(), self:GetPullAbilityRange(), self:GetPullAbilityRange() / 2, requireLOS)
-                        Movement:DoNav(false, "id %d distance=%d lineofsight=%s log=off", self.TempSettings.PullID, self:GetPullAbilityRange() / 2, requireLOS)
-                        mq.delay(maxMove, function()
-                            Modules:ExecModule("Movement", "CheckStuck")
-                            return not mq.TLO.Navigation.Active()
-                        end)
-                    end
-
-                    if self:IsPullMode("Chain") and Targeting.DiffXTHaterIDs(startingXTargs) then
-                        break
-                    end
-
-                    if self:CheckForAbort(self.TempSettings.PullID) then
-                        break
-                    end
-
-                    mq.delay(10)
-                    mq.doevents()
-                    Events.DoEvents()
-                end
-            elseif pullAbility then -- AA/Spell/Ability pull
-                self.TempSettings.PullAttemptStarted = Globals.GetTimeSeconds()
-                while not successFn() do
-                    Logger.log_super_verbose("Waiting on ability pull to finish...%s", Strings.BoolToColorString(successFn()))
-                    Targeting.SetTarget(self.TempSettings.PullID, true)
-
-                    if mq.TLO.Target.FeetWet() ~= mq.TLO.Me.FeetWet() then
-                        Logger.log_debug("\ar ALERT: Feet wet mismatch - Moving around\ax")
-                        Movement:DoNav(false, "id %d distance=%d lineofsight=%s log=off", self.TempSettings.PullID, Targeting.GetTargetDistance() * 0.9, requireLOS)
-                    end
-
-                    if Targeting.GetTargetDistance() > self:GetPullAbilityRange() then
-                        Logger.log_info("[CAMPNAV:PULL_ABILITY] TargetDistance: %d, PullAbilityRange: %d, NavDistance: %d, LOS: %s",
-                            Targeting.GetTargetDistance(), self:GetPullAbilityRange(), self:GetPullAbilityRange() / 2, requireLOS)
-                        Movement:DoNav(false, "id %d distance=%d lineofsight=%s log=off", self.TempSettings.PullID, self:GetPullAbilityRange() / 2, requireLOS)
-                        mq.delay(500, function() return mq.TLO.Navigation.Active() end)
-                        mq.delay(maxMove, function()
-                            Modules:ExecModule("Movement", "CheckStuck")
-                            return not mq.TLO.Navigation.Active()
-                        end)
-                    end
-
-                    if pullAbility.Type:lower() == "ability" then
-                        if mq.TLO.Me.AbilityReady(pullAbility.id)() then
-                            local abilityName = pullAbility.AbilityName
-                            if type(abilityName) == 'function' then abilityName = abilityName() end
-                            Casting.UseAbility(abilityName)
-                        end
-                    elseif pullAbility.Type:lower() == "spell" then
-                        local abilityName = pullAbility.AbilityName
-                        if type(abilityName) == 'function' then abilityName = abilityName() end
-                        Casting.UseSpell(abilityName, self.TempSettings.PullID, false, false, 0)
-                    elseif pullAbility.Type:lower() == "aa" then
-                        local aaName = pullAbility.AbilityName
-                        if type(aaName) == 'function' then aaName = aaName() end
-                        Casting.UseAA(aaName, self.TempSettings.PullID, false, 0)
-                    elseif pullAbility.Type:lower() == "item" then
-                        local itemName = pullAbility.ItemName
-                        if type(itemName) == 'function' then itemName = itemName() end
-                        Logger.log_debug("Attempting to pull with Item: %s", itemName)
-                        Casting.UseItem(itemName, self.TempSettings.PullID)
-                    else
-                        Logger.log_error("\arInvalid PullAbilityType: %s :: %s", pullAbility.Type, pullAbility.id)
-                    end
-
-                    if successFn() then Globals.LastPulledID = self.TempSettings.PullID end
-
-                    if self:IsPullMode("Chain") and Targeting.DiffXTHaterIDs(startingXTargs) then
-                        break
-                    end
-
-                    if self:CheckForAbort(self.TempSettings.PullID) then
-                        break
-                    end
-
-                    Modules:ExecModule("Movement", "CheckStuck")
-                    mq.delay(10)
-                    mq.doevents()
-                    Events.DoEvents()
-                end
+        if self:IsGathering() then
+            if self:IsGatherNamed(mq.TLO.Spawn(self.TempSettings.PullID)) then
+                Logger.log_warning("\atPULL::Gather \ayFirst pull %s is a named, bringing it back alone.", mq.TLO.Spawn(self.TempSettings.PullID).CleanName() or "?")
+            elseif not abortPull and Targeting.GetXTHaterCount() > 0 then
+                self:GatherMore(pullAbility, requireLOS)
             else
-                Logger.log_error("\arInvalid PullAbility: \at%d\ar - Please Select a valid Pull Ability\ax", Config:GetSetting('PullAbility'))
+                Logger.log_warning("\atPULL::Gather \ayFirst pull didn't land (XTarget %d), not gathering.", Targeting.GetXTHaterCount())
             end
         end
     else

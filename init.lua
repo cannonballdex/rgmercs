@@ -526,11 +526,6 @@ local function Main()
 
     if mq.TLO.MacroQuest.GameState() ~= "INGAME" then return end
 
-    if Globals.CurLoadedChar ~= mq.TLO.Me.DisplayName() then
-        Config:LoadSettings()
-        Modules:ExecAll("LoadSettings")
-    end
-
     if Globals.CurLoadedClass ~= mq.TLO.Me.Class.ShortName() then
         ClassLoader.changeLoadedClass()
     end

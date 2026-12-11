@@ -22,6 +22,37 @@ Movement.LastMove.Heading    = mq.TLO.Me.Heading.Degrees()
 Movement.LastMove.Sitting    = mq.TLO.Me.Sitting()
 Movement.LastMove.TimeAtMove = Globals.GetTimeSeconds()
 Movement.MoveToActive        = false
+Movement.UnreachableTargets  = {}
+
+--- Stops combat from navigating to a spawn for a while, after we kept getting stuck trying to reach it.
+--- @param spawnId number
+--- @param seconds number
+function Movement:MarkUnreachable(spawnId, seconds)
+    self.UnreachableTargets[spawnId] = Globals.GetTimeSeconds() + seconds
+end
+
+--- @param spawnId number
+--- @return boolean
+function Movement:IsUnreachable(spawnId)
+    local untilTime = self.UnreachableTargets[spawnId]
+    if not untilTime then return false end
+    if Globals.GetTimeSeconds() >= untilTime then
+        self.UnreachableTargets[spawnId] = nil
+        return false
+    end
+    return true
+end
+
+--- The spawn ID our last nav (or a still-running moveto) was heading for, or 0 if it was a location.
+--- @return number
+function Movement:GetMoveTargetId()
+    local navId = self.LastDoNavCmd:match("^id (%d+)")
+    if navId then return tonumber(navId) or 0 end
+    if mq.TLO.MoveTo.Moving() then
+        return tonumber(self.LastMoveToCmd:match("^id (%d+)") or 0) or 0
+    end
+    return 0
+end
 
 --- Sticks the player to the specified target.
 --- @param targetId number The ID of the target to stick to.
@@ -61,8 +92,9 @@ function Movement:MoveToSpawnId(spawnId, distance)
     self.MoveToActive = true
 end
 
-function Movement:StopMoveTo()
-    if self.MoveToActive then
+--- @param force? boolean Also stop a moveto that something other than us started.
+function Movement:StopMoveTo(force)
+    if self.MoveToActive or (force and mq.TLO.MoveTo.Moving()) then
         Core.DoCmd("/squelch /moveto stop")
         self.LastMoveTo = Globals.GetTimeSeconds()
         self.LastMoveToCmd = "stop"
@@ -166,6 +198,7 @@ function Movement:NavInCombat(targetId, distance, bDontStick, bCalledFromInsideE
 
     if not Config:GetSetting('DoAutoEngage') then return end
     if not Config:GetSetting('DoAutoNav') then return end
+    if self:IsUnreachable(targetId) then return end
 
     if mq.TLO.Stick.Active() then
         self:DoStickCmd("off")
