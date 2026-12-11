@@ -18,6 +18,7 @@ Globals.AggroTargetID                 = 0
 Globals.ForceTargetID                 = 0
 Globals.AutoTargetIsNamed             = false
 Globals.ForceCombatID                 = 0
+Globals.GroupAggroTargetID            = 0
 Globals.LastPulledID                  = 0
 Globals.CurrentState                  = "None"
 Globals.IgnoredTargetIDs              = Set.new({})
