@@ -4517,4 +4517,17 @@ return {
         "The Headsman",
     },
 
+    ["plane of love: queen of thorns"] = {
+        "Scorn",
+    },
+    ["plane of greed: hostile acquisition"] = {
+        "Taurlton",
+    },
+    ["plane of luck: test of fate"] = {
+        "Xev Bristlebane",
+    },
+    ["plane of guile: eriak zek"] = {
+        "Eriak Zek",
+    },
+
 }
