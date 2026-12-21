@@ -1,11 +1,14 @@
 -- rgmercs: recommended file header
--- Copyright (C) 2025 Cannonballdex
+-- Copyright (C) 2025 Derple (derple@ntsj.com), Algar and the rgmercs contributors
+-- Original: https://github.com/DerpleDude/rgmercs
+-- Modifications Copyright (C) 2025 Cannonballdex
 -- SPDX-License-Identifier: GPL-3.0-or-later
 --
 -- Example header to place at the top of source files:
 --
 --   -- rgmercs
---   -- Copyright (C) 2025 Cannonballdex
+--   -- Copyright (C) 2025 Derple (derple@ntsj.com), Algar and the rgmercs contributors
+--   -- Modifications Copyright (C) 2025 Cannonballdex
 --   -- SPDX-License-Identifier: GPL-3.0-or-later
 --   -- See the LICENSE file in the project root for the full license text.
 --
