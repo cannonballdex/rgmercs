@@ -41,7 +41,7 @@ local function targetHasFalconBuff(target)
         return false
     end
     if target.ID() == mq.TLO.Target.ID() then
-        local maxSlots = mq.TLO.Target.Buffs() or 42
+        local maxSlots = mq.TLO.Target.BuffCount() or 42
         for i = 1, maxSlots do
             local n = mq.TLO.Target.Buff(i).Name()
             if n and n:find("Falcons", 1, true) then

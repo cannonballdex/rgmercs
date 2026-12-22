@@ -261,9 +261,10 @@ local _ClassConfig = {
         --function to make sure we don't have non-hostiles in range before we use AE damage or non-taunt AE hate abilities
 
         --function to determine if we have enough mobs in range to use a defensive disc
-        DefensiveDiscCheck = function(printDebug)
+        DefensiveDiscCheck = function(printDebug, minCount)
+            minCount = minCount or Config:GetSetting('DiscCount')
             local xtCount = mq.TLO.Me.XTarget() or 0
-            if xtCount < Config:GetSetting('DiscCount') then return false end
+            if xtCount < minCount then return false end
             local haters = Set.new({})
             for i = 1, xtCount do
                 local xtarg = mq.TLO.Me.XTarget(i)
@@ -273,7 +274,7 @@ local _ClassConfig = {
                     end
                     haters:add(xtarg.ID())
                 end
-                if #haters:toList() >= Config:GetSetting('DiscCount') then return true end -- no need to keep counting once this threshold has been reached
+                if #haters:toList() >= minCount then return true end -- no need to keep counting once this threshold has been reached
             end
             return false
         end,
@@ -326,6 +327,17 @@ local _ClassConfig = {
                 return combat_state == "Combat" and mq.TLO.Me.PctHPs() > Config:GetSetting('EmergencyLockout')
             end,
         },
+        { --AE hatred when enough haters are on xtarget and one of them is not on us
+            name = 'AEHateTools',
+            state = 1,
+            steps = 1,
+            load_cond = function() return Core.IsTanking() and Config:GetSetting('DoAETaunt') end,
+            targetId = function(self) return Targeting.CheckForAutoTargetID() end,
+            cond = function(self, combat_state)
+                if mq.TLO.Me.PctHPs() <= Config:GetSetting('EmergencyLockout') then return false end
+                return combat_state == "Combat" and Combat.AETauntCheck(true)
+            end,
+        },
         { --Defensive actions triggered by low HP
             name = 'EmergencyDefenses',
             state = 1,
@@ -354,8 +366,10 @@ local _ClassConfig = {
             targetId = function(self) return Targeting.CheckForAutoTargetID() end,
             cond = function(self, combat_state)
                 --need to look at rotation and decide if it should fire during emergencies. leaning towards no
+                -- on a named the discs are saved for when its adds pile on (4+ in range) or HP drops
+                local minCount = Globals.AutoTargetIsNamed and math.max(Config:GetSetting('DiscCount'), 4) or nil
                 return combat_state == "Combat" and Core.IsTanking() and (mq.TLO.Me.PctHPs() < Config:GetSetting('EmergencyStart') or
-                    Globals.AutoTargetIsNamed or self.Helpers.DefensiveDiscCheck(true))
+                    self.Helpers.DefensiveDiscCheck(true, minCount))
             end,
         },
         { --Offensive actions to temporarily boost damage dealt
@@ -470,6 +484,12 @@ local _ClassConfig = {
                     if not Config:GetSetting('DoCharmClick') or not Casting.ItemHasClicky(itemName) then return false end
                     return Casting.SelfBuffItemCheck(itemName)
                 end,
+            },
+        },
+        ['AEHateTools'] = {
+            {
+                name = "Area Taunt",
+                type = "AA",
             },
         },
         ['HateTools(AutoTarget)'] = {
