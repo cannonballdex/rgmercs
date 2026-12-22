@@ -738,27 +738,23 @@ local _ClassConfig = {
             local rezSpell = self.ResolvedActionMap['RezSpell']
             local okayToRez = Casting.OkayToRez(corpseId)
             local combatState = mq.TLO.Me.CombatState():lower() or "unknown"
+            local inCombat = combatState == "combat"
 
-            if combatState == "active" or combatState == "resting" then
-                if mq.TLO.SpawnCount("pccorpse radius 80 zradius 30")() > 2 and Casting.SpellReady(mq.TLO.Spell("Larger Reviviscence"), true) then
-                    rezAction = okayToRez and Casting.UseSpell("Larger Reviviscence", corpseId, true, true)
-                end
+            if inCombat and not (Config:GetSetting('DoBattleRez') and Core.OkayToNotHeal()) then
+                return false
             end
 
-            if combatState == "combat" and Config:GetSetting('DoBattleRez') and Core.OkayToNotHeal() then
-                if Casting.AAReady("Blessing of Resurrection") then
-                    rezAction = okayToRez and Casting.UseAA("Blessing of Resurrection", corpseId, true, 1)
-                elseif mq.TLO.FindItem("=Water Sprinkler of Nem Ankh")() and mq.TLO.Me.ItemReady("=Water Sprinkler of Nem Ankh")() then
-                    rezAction = okayToRez and Casting.UseItem("Water Sprinkler of Nem Ankh", corpseId)
-                end
-            else
-                if Casting.AAReady("Blessing of Resurrection") then
-                    rezAction = okayToRez and Casting.UseAA("Blessing of Resurrection", corpseId, true, 1)
-                elseif mq.TLO.FindItem("=Water Sprinkler of Nem Ankh")() and mq.TLO.Me.ItemReady("=Water Sprinkler of Nem Ankh")() then
-                    rezAction = okayToRez and Casting.UseItem("Water Sprinkler of Nem Ankh", corpseId)
-                elseif not Casting.CanUseAA("Blessing of Resurrection") and Casting.SpellReady(rezSpell, true) then
-                    rezAction = okayToRez and Casting.UseSpell(rezSpell, corpseId, true, true)
-                end
+            local largerRez = mq.TLO.Spell("Larger Reviviscence")
+            if not inCombat and mq.TLO.SpawnCount("pccorpse radius 80 zradius 30")() > 2 and Casting.SpellReady(largerRez, true) then
+                rezAction = okayToRez and Casting.UseSpell("Larger Reviviscence", corpseId, true, true)
+            elseif Casting.AAReady("Blessing of Resurrection") then
+                rezAction = okayToRez and Casting.UseAA("Blessing of Resurrection", corpseId, true, 1)
+            elseif mq.TLO.FindItem("=Water Sprinkler of Nem Ankh")() and mq.TLO.Me.ItemReady("=Water Sprinkler of Nem Ankh")() then
+                rezAction = okayToRez and Casting.UseItem("Water Sprinkler of Nem Ankh", corpseId)
+            elseif Casting.SpellReady(largerRez, true) then
+                rezAction = okayToRez and Casting.UseSpell("Larger Reviviscence", corpseId, true, true)
+            elseif Casting.SpellReady(rezSpell, true) then
+                rezAction = okayToRez and Casting.UseSpell(rezSpell, corpseId, true, true)
             end
 
             return rezAction

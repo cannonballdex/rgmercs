@@ -1305,13 +1305,17 @@ local _ClassConfig = {
             if combatState == "combat" and Config:GetSetting('DoBattleRez') and Core.OkayToNotHeal() then
                 if mq.TLO.FindItem("Staff of Forbidden Rites")() and mq.TLO.Me.ItemReady("Staff of Forbidden Rites")() then
                     rezAction = okayToRez and Casting.UseItem("Staff of Forbidden Rites", corpseId)
-                elseif Casting.AAReady("Call of the Wild") and not mq.TLO.Spawn(string.format("PC =%s", ownerName))() then
+                elseif Casting.AAReady("Rejuvenation of Spirit") then
+                    rezAction = okayToRez and Casting.UseAA("Rejuvenation of Spirit", corpseId, true, 1)
+                elseif Casting.AAReady("Call of the Wild") then
                     rezAction = okayToRez and Casting.UseAA("Call of the Wild", corpseId, true, 1)
+                elseif Casting.SpellReady(mq.TLO.Spell("Incarnate Anew"), true) then
+                    rezAction = okayToRez and Casting.UseSpell("Incarnate Anew", corpseId, true, true)
                 end
-            elseif combatState == "active" or combatState == "resting" then
+            elseif combatState ~= "combat" then
                 if Casting.AAReady("Rejuvenation of Spirit") then
                     rezAction = okayToRez and Casting.UseAA("Rejuvenation of Spirit", corpseId, true, 1)
-                elseif not Casting.CanUseAA("Rejuvenation of Spirit") and Casting.SpellReady(mq.TLO.Spell("Incarnate Anew"), true) then
+                elseif Casting.SpellReady(mq.TLO.Spell("Incarnate Anew"), true) then
                     rezAction = okayToRez and Casting.UseSpell("Incarnate Anew", corpseId, true, true)
                 end
             end

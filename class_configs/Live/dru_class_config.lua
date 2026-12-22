@@ -1657,7 +1657,7 @@ local _ClassConfig = {
                 elseif Casting.AAReady("Call of the Wild") and not mq.TLO.Spawn(string.format("PC =%s", ownerName))() then
                     rezAction = okayToRez and Casting.UseAA("Call of the Wild", corpseId, true, 1)
                 end
-            elseif combatState == "active" or combatState == "resting" then
+            elseif combatState ~= "combat" then
                 if Casting.AAReady("Rejuvenation of Spirit") then
                     rezAction = okayToRez and Casting.UseAA("Rejuvenation of Spirit", corpseId, true, 1)
                 elseif not Casting.CanUseAA("Rejuvenation of Spirit") and Casting.SpellReady(mq.TLO.Spell("Incarnate Anew"), true) then

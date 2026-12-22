@@ -49,6 +49,7 @@ Module.TempSettings.RotationTable            = {}
 Module.TempSettings.HealRotationTable        = {}
 Module.TempSettings.RotationTimers           = {}
 Module.TempSettings.RezTimers                = {}
+Module.TempSettings.RezSkipWarned            = {}
 Module.TempSettings.CureCheckTimer           = Globals.GetTimeSeconds() -- set this out a bit so we have time to get actor data.
 Module.TempSettings.ShowFailedSpells         = false
 Module.TempSettings.ResolvingActions         = true
@@ -897,6 +898,16 @@ function Module:SelfCheckAndRez(combat_state)
     end
 end
 
+function Module:WarnRezSkipped(corpse, reason)
+    local id = corpse.ID() or 0
+    local now = Globals.GetTimeSeconds()
+    if (now - (self.TempSettings.RezSkipWarned[id] or 0)) < 30 then return end
+    self.TempSettings.RezSkipWarned[id] = now
+    local me = mq.TLO.Me
+    Logger.log_warn("\ayRez: %s not rezzed: %s (dist %.0f, feet wet me/corpse %s/%s, casting %s, state %s)", corpse.CleanName() or "Unknown", reason,
+        corpse.Distance3D() or -1, tostring(me.FeetWet()), tostring(corpse.FeetWet()), tostring(me.Casting() ~= nil), me.CombatState() or "?")
+end
+
 function Module:IGCheckAndRez(combat_state)
     local rezCount = mq.TLO.SpawnCount(self.Constants.RezSearchGroup)()
 
@@ -910,9 +921,10 @@ function Module:IGCheckAndRez(combat_state)
             if self.Helpers and self.Helpers.DoRez then
                 Logger.log_debug("\atIGCheckAndRez(): Found corpse of %s :: %s", rezSpawn.CleanName() or "Unknown", rezSpawn.Name() or "Unknown")
                 -- don't rez someone nearby during combat or any time if we have it set that way
-                if (combat_state == "Combat" or not Config:GetSetting('RezInZonePC')) and mq.TLO.Spawn(string.format("PC =%s", ownerName))() then
+                if ((combat_state == "Combat" and not Config:GetSetting('DoBattleRez', true)) or not Config:GetSetting('RezInZonePC')) and mq.TLO.Spawn(string.format("PC =%s", ownerName))() then
                     Logger.log_debug("\atIGCheckAndRez(): Found corpse of %s(ID:%d), but the player appears to be in-zone.", ownerName or "Unknown",
                         rezSpawn.ID() or 0)
+                    self:WarnRezSkipped(rezSpawn, (combat_state == "Combat" and Config:GetSetting('RezInZonePC')) and "the player is in zone, we are in combat and Battle Rez is off" or "the player is in zone and RezInZonePC is off")
                 elseif Config:GetSetting('ConCorpseForRez') and Tables.TableContains(Globals.RezzedCorpses, rezSpawn.ID()) then
                     Logger.log_debug("\atIGCheckAndRez(): Found corpse of %s(ID:%d), but it appears to have been rezzed already.", rezSpawn.CleanName() or "Unknown",
                         rezSpawn.ID() or 0)
@@ -920,6 +932,7 @@ function Module:IGCheckAndRez(combat_state)
                     Logger.log_debug("\atIGCheckAndRez(): Attempting to Res: %s", rezSpawn.CleanName())
                     self.TempSettings.RezTimers[rezSpawn.ID()] = Globals.GetTimeSeconds()
                     if Core.SafeCallFunc("IGCheckAndRez", self.Helpers.DoRez, self, rezSpawn.ID(), ownerName) then
+                        self.TempSettings.RezSkipWarned[rezSpawn.ID()] = nil
                         self:ResetRotationTimer("GroupBuff")
                         -- make sure we process other healing/etc instead of chain rezzing
                         if combat_state == "Combat" then
@@ -927,6 +940,8 @@ function Module:IGCheckAndRez(combat_state)
                                 rezSpawn.CleanName())
                             break
                         end
+                    elseif mq.TLO.Spawn(rezSpawn.ID())() then
+                        self:WarnRezSkipped(rezSpawn, "no rez was cast (none ready, or the cast was refused)")
                     end
                 end
             end
@@ -946,7 +961,7 @@ function Module:OOGCheckAndRez(combat_state)
         if rezSpawn() and not mq.TLO.Group.Member(ownerName)() and (Targeting.IsSafeName("pc", rezSpawn.DisplayName())) then
             if self.Helpers and self.Helpers.DoRez then
                 -- don't rez someone nearby during combat or any time if we have it set that way
-                if (combat_state == "Combat" or not Config:GetSetting('RezInZonePC')) and mq.TLO.Spawn(string.format("PC =%s", ownerName))() then
+                if ((combat_state == "Combat" and not Config:GetSetting('DoBattleRez', true)) or not Config:GetSetting('RezInZonePC')) and mq.TLO.Spawn(string.format("PC =%s", ownerName))() then
                     Logger.log_debug("\atIGCheckAndRez(): Found corpse of %s(ID:%d), but the player appears to be in-zone.", ownerName or "Unknown",
                         rezSpawn.ID() or 0)
                 elseif Config:GetSetting('ConCorpseForRez') and Tables.TableContains(Globals.RezzedCorpses, rezSpawn.ID()) then
