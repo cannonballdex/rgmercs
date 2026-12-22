@@ -4529,5 +4529,20 @@ return {
     ["plane of guile: eriak zek"] = {
         "Eriak Zek",
     },
+    ["poguile_mission"] = {
+        "Eriak Zek",
+    },
+    ["averness, plane of guile: eriak zek"] = {
+        "Eriak Zek",
+    },
+    ["amaranth, plane of love: queen of thorns"] = {
+        "Scorn",
+    },
+    ["avarice, plane of greed: hostile acquisition"] = {
+        "Taurlton",
+    },
+    ["serendyl, plane of luck: test of fate"] = {
+        "Xev Bristlebane",
+    },
 
 }
