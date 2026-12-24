@@ -4,6 +4,7 @@ local Globals   = require("utils.globals")
 local Core      = require("utils.core")
 local Targeting = require("utils.targeting")
 local Casting   = require("utils.casting")
+local Combat    = require("utils.combat")
 local Comms     = require("utils.comms")
 local ItemManager = require("utils.item_manager")
 local DanNet    = require('lib.dannet.helpers')
@@ -179,6 +180,60 @@ local function targetNeedsModRod(target, itemId)
     end
     local peerName = target.CleanName() or target.DisplayName()
     return not peerHasModRod(peerName, itemId)
+end
+
+-- From the magician cauldrons. Hits everything within 30 feet of us.
+local LIGHTNING_ROD = "Summoned: Lightning Rod"
+local LIGHTNING_ROD_RADIUS = 30
+
+--- True when enough mobs that hate us are in reach of the Lightning Rod and none of them look mezzed.
+local function okToUseLightningRod()
+    -- the shared AE check looks out to 80 feet: target counts, and neutral mobs if AE Proximity Check is on
+    if not Combat.AETargetCheck(true) then return false end
+
+    local inReach = 0
+    for _, id in ipairs(Targeting.GetXTHaterIDs()) do
+        local mob = mq.TLO.Spawn(id)
+        if (mob.Distance3D() or 999) <= LIGHTNING_ROD_RADIUS then
+            if not Config:GetSetting('AllowMezBreak') and not Globals.Constants.RGNotMezzedAnims:contains(mob.Animation()) then return false end
+            inReach = inReach + 1
+        end
+    end
+    return inReach >= Config:GetSetting('AETargetCnt')
+end
+
+-- From the magician cauldrons. A one-charge pet focus that only affects pet spells of these levels.
+local MINION_EMBLEM = "Summoned: Kaleine's Emblem"
+local MINION_EMBLEM_MIN_LEVEL, MINION_EMBLEM_MAX_LEVEL = 121, 140
+
+--- Uses the pet focus emblem, if we have one, right before a pet is summoned.
+---@param petSpell any
+local function useMinionEmblem(petSpell)
+    if not Config:GetSetting('DoMinionEmblem') then return end
+
+    local petLevel = petSpell.Level() or 0
+    if petLevel < MINION_EMBLEM_MIN_LEVEL or petLevel > MINION_EMBLEM_MAX_LEVEL then return end
+
+    -- partial match, since the full name may be longer than the item window shows
+    local emblemName = mq.TLO.FindItem(MINION_EMBLEM).Name()
+    if not emblemName or not Casting.ItemReady(emblemName) then return end
+
+    local focus = Casting.GetClickySpell(emblemName)
+    local focusName = focus and focus.Name()
+    if not focusName or Casting.IHaveBuff(focusName) then return end
+
+    Logger.log_info("Using %s (%s) before summoning a pet.", emblemName, focusName)
+    Casting.UseItem(emblemName, mq.TLO.Me.ID())
+    mq.delay(1000, function() return Casting.IHaveBuff(focusName) end)
+end
+
+--- True when we're at or below the percent set for a cauldron tonic. 0 turns that tonic off.
+---@param setting string
+---@param current number?
+---@return boolean
+local function tonicNeeded(setting, current)
+    local pct = Config:GetSetting(setting)
+    return pct > 0 and (current or 100) <= pct
 end
 
 _ClassConfig    = {
@@ -1083,6 +1138,17 @@ _ClassConfig    = {
                 return Casting.MythicGlyphShouldFire(Config:GetSetting('GlyphType'), combat_state, Config:GetSetting('GlyphHPThreshold'), Config:GetSetting('GlyphManaThreshold'))
             end,
         },
+        { --Cauldron tonics, always used on ourselves
+            name = 'Tonics',
+            state = 1,
+            steps = 1,
+            doFullRotation = true,
+            targetId = function(self) return { mq.TLO.Me.ID(), } end,
+            cond = function(self, combat_state)
+                return combat_state == "Combat" and
+                    (tonicNeeded('HealingTonicPct', mq.TLO.Me.PctHPs()) or tonicNeeded('ClarityTonicPct', mq.TLO.Me.PctMana()))
+            end,
+        },
         {
             name = 'Burn',
             state = 1,
@@ -1533,6 +1599,7 @@ end
             end
 
             if mq.TLO.FindItemCount("Malachite")() > 0 then
+                useMinionEmblem(resolvedPetSpell)
                 return Casting.UseSpell(resolvedPetSpell.RankName(), mq.TLO.Me.ID(), self.CombatState == "Downtime")
             else
                 Logger.log_error("\ayYou don't have \agMalachite\ay. And you call yourself a mage?")
@@ -1917,7 +1984,30 @@ end
                 end,
             },
         },
+        ['Tonics'] = { -- these share a cooldown, so healing comes first
+            {
+                name = "Summoned: Arame's Tonic of Healing",
+                type = "Item",
+                cond = function(self, itemName)
+                    return tonicNeeded('HealingTonicPct', mq.TLO.Me.PctHPs()) and Casting.ItemReady(itemName)
+                end,
+            },
+            {
+                name = "Summoned: Nori's Tonic of Clarity",
+                type = "Item",
+                cond = function(self, itemName)
+                    return tonicNeeded('ClarityTonicPct', mq.TLO.Me.PctMana()) and Casting.ItemReady(itemName)
+                end,
+            },
+        },
         ['Weaves'] = {
+            {
+                name = LIGHTNING_ROD,
+                type = "Item",
+                cond = function(self, itemName)
+                    return Config:GetSetting('DoLightningRod') and Casting.ItemReady(itemName) and okToUseLightningRod()
+                end,
+            },
             {
                 name = "Force of Elements",
                 type = "AA",
@@ -2536,6 +2626,46 @@ end
             Category = "Class Config Clickies",
             Tooltip = "Click your chest item",
             Default = mq.TLO.MacroQuest.BuildName() ~= "Emu",
+        },
+        ['HealingTonicPct'] = {
+            DisplayName = "Healing Tonic HP %",
+            Group = "Items",
+            Header = "Clickies",
+            Category = "Class Config Clickies",
+            Tooltip = "Use Summoned: Arame's Tonic of Healing from your cauldron in combat at or below this health percent. Set to 0 to never use it.\n" ..
+                "Shares a cooldown with the Tonic of Clarity.",
+            Default = 40,
+            Min = 0,
+            Max = 99,
+        },
+        ['ClarityTonicPct'] = {
+            DisplayName = "Clarity Tonic Mana %",
+            Group = "Items",
+            Header = "Clickies",
+            Category = "Class Config Clickies",
+            Tooltip = "Use Summoned: Nori's Tonic of Clarity from your cauldron in combat at or below this mana percent. Set to 0 to never use it.\n" ..
+                "Shares a cooldown with the Tonic of Healing.",
+            Default = 40,
+            Min = 0,
+            Max = 99,
+        },
+        ['DoMinionEmblem'] = {
+            DisplayName = "Use Minion Emblem",
+            Group = "Items",
+            Header = "Clickies",
+            Category = "Class Config Clickies",
+            Tooltip = "Use Summoned: Kaleine's Emblem from your cauldron just before summoning a pet. It gives the Enhanced Minion XXXV pet focus.\n" ..
+                "Turn off if you already wear Enhanced Minion XXXV or better.",
+            Default = true,
+        },
+        ['DoLightningRod'] = {
+            DisplayName = "Use Lightning Rod",
+            Group = "Items",
+            Header = "Clickies",
+            Category = "Class Config Clickies",
+            Tooltip = "Use the Summoned: Lightning Rod from your cauldron when enough mobs are within 30 feet of you. " ..
+                "Follows AE Target Count and Max AE Targets, and won't fire if a mob in reach looks mezzed unless Allow Mez Break is on.",
+            Default = true,
         },
         ['AISelfDelay']    = {
             DisplayName = "Autoinv Delay (Self)",
