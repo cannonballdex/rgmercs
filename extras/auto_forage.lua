@@ -8,7 +8,8 @@
 -- Uses the Forage skill whenever it is ready and you aren't busy, then puts
 -- what you find in your bags. Everything is kept unless you add it to the
 -- destroy list, from the tab or with /rgl forage destroy <item name>.
--- It does nothing on a character without the Forage skill.
+-- It does nothing on a character without the Forage skill, or in the zones on
+-- its safe zone list (/rgl forage skipzone or allowzone <zone short name>).
 
 local mq      = require('mq')
 local ImGui   = require('ImGui')
@@ -39,12 +40,19 @@ Module.FAQ = {
         Question = "Why isn't AutoForage foraging?",
         Answer   = "The Status line on the AutoForage tab says what it is waiting for. It waits while you are in combat, moving, " ..
             "casting, sitting or feigned, while something is on your cursor, while a trade, bank, loot or tradeskill " ..
-            "window is open, and when your bags are nearly full. It also stops while RGMercs is paused.",
-        Settings_Used = "AFGEnabled,AFGMinFreeSlots,AFGStandToForage",
+            "window is open, and when your bags are nearly full. It also stops while RGMercs is paused, and in safe zones.",
+        Settings_Used = "AFGEnabled,AFGMinFreeSlots,AFGStandToForage,AFGSkipSafeZones",
+    },
+    {
+        Question = "How do I stop AutoForage in certain zones?",
+        Answer   = "It skips the zones on its safe zone list, which starts with the Plane of Knowledge, guild lobby, guild halls, bazaar and similar. " ..
+            "Use /rgl forage skipzone to add the zone you are in, or /rgl forage allowzone to take it off. " ..
+            "Put a zone's short name after either one to change a different zone. Turn off Skip Safe Zones to forage everywhere.",
+        Settings_Used = "AFGSkipSafeZones,AFGSafeZones",
     },
     {
         Question = "Will AutoForage destroy anything I didn't ask it to?",
-        Answer   = "Only items on your destroy list are destroyed, matched by full name, and only right after a successful forage. " ..
+        Answer   = "Only items on your destroy list are destroyed, matched by full name, and only when a forage just put them on your cursor. " ..
             "The list starts empty, so everything is kept until you add to it.",
         Settings_Used = "AFGDestroyList",
     },
@@ -85,10 +93,17 @@ Module.DefaultConfig = {
         Tooltip = "You have to be standing to forage. On: stand up, forage and sit back down. Off: only forage when already standing.",
         Default = false,
     },
+    ['AFGSkipSafeZones'] = {
+        DisplayName = "Skip Safe Zones",
+        Category = Module._name,
+        Index = 4,
+        Tooltip = "Don't forage in the zones on the safe zone list, such as the Plane of Knowledge and the guild lobby.",
+        Default = true,
+    },
     ['AFGShowTab'] = {
         DisplayName = "Show AutoForage Tab",
         Category = Module._name,
-        Index = 4,
+        Index = 5,
         Tooltip = "Add an AutoForage tab to the main window. Turn off to have it run quietly.",
         Default = true,
     },
@@ -97,12 +112,20 @@ Module.DefaultConfig = {
         Type = "Custom",
         Default = {},
     },
+    ['AFGSafeZones'] = {
+        DisplayName = "Forage Safe Zones",
+        Type = "Custom",
+        Default = {
+            "bazaar", "guildhall", "guildhall3", "guildhalllrg", "guildhalllrg_int", "guildhallsml",
+            "guildlobby", "neighborhood", "nexus", "poknowledge", "potranquility",
+        },
+    },
 }
 
 Module.CommandHandlers = {
     forage = {
-        usage = "/rgl forage <on|off|list|destroy <item name>|keep <item name>>",
-        about = "Turn Auto Forage on or off, or choose which foraged items are destroyed.",
+        usage = "/rgl forage <on|off|list|destroy <item name>|keep <item name>|zones|skipzone [zone]|allowzone [zone]>",
+        about = "Turn Auto Forage on or off, or choose which foraged items are destroyed and which zones are skipped.",
         handler = function(self, action, ...)
             action = (action or ""):lower()
             local itemName = table.concat({ ..., }, " ")
@@ -115,6 +138,12 @@ Module.CommandHandlers = {
                 Logger.log_info("\ayAutoForage: \awdestroying \at%s", #list > 0 and table.concat(list, ", ") or "nothing")
             elseif (action == "destroy" or action == "keep") and itemName ~= "" then
                 self:SetDestroy(itemName, action == "destroy")
+            elseif action == "zones" then
+                local zones = Config:GetSetting('AFGSafeZones') or {}
+                Logger.log_info("\ayAutoForage: \awskipping safe zones is \at%s\aw. Zones: \at%s",
+                    Config:GetSetting('AFGSkipSafeZones') and "on" or "off", #zones > 0 and table.concat(zones, ", ") or "none")
+            elseif action == "skipzone" or action == "allowzone" then
+                self:SetSafeZone(itemName ~= "" and itemName or mq.TLO.Zone.ShortName(), action == "skipzone")
             else
                 Logger.log_error("\arUsage: %s", Module.CommandHandlers.forage.usage)
             end
@@ -132,19 +161,19 @@ function Module:Init()
     self.lastTick      = 0
     self.lastForageAt  = false -- when we last used the skill
     self.waiting       = false -- skill used, result message not seen yet
-    self.handling      = false -- foraged item being cleared from the cursor
+    self.handling      = false -- foraged items still to be cleared from the cursor
     self.wasSitting    = false
     self.camping       = false
-    self.warnedOther   = false
     self.forageCount   = 0
     self.found         = {} -- { name, count, destroying, } in the order first found
-    self.pendingChange = {} -- keep/destroy clicks from the tab, applied in GiveTime
+    self.pendingChange = {} -- keep/destroy and safe zone clicks from the tab, applied in GiveTime
 
     Base.Init(self)
     self:RefreshDestroyList()
+    self.safeZones = Config:GetSetting('AFGSafeZones') or {}
 
     -- also matches "You have luckily scrounged up"
-    mq.event('RGMercsAutoForageFound', "#*#You have#*#scrounged up#*#", function() self:OnForageFound() end)
+    mq.event('RGMercsAutoForageFound', "#*#You have#*#scrounged up#*#", function(line) self:OnForageFound(line) end)
     mq.event('RGMercsAutoForageFailed', "#*#You fail to locate#*#", function() self.waiting = false end)
     mq.event('RGMercsAutoForageCamping', "#*#seconds to prepare your camp#*#", function() self.camping = true end)
     mq.event('RGMercsAutoForageCampEnd', "#*#You abandon your preparations to camp#*#", function() self.camping = false end)
@@ -163,7 +192,9 @@ function Module:ShouldRender()
 end
 
 function Module:OnZone()
-    self.waiting, self.handling, self.wasSitting, self.camping = false, false, false, false
+    self.waiting, self.wasSitting, self.camping = false, false, false
+    -- items stay on the cursor through a zone, so keep trying to put them away
+    if self.handling then self.handling.lastSeen = Globals.GetTimeSeconds() end
 end
 
 --- Saves what the tab draws, so nothing is looked up per frame.
@@ -199,20 +230,48 @@ function Module:SetDestroy(itemName, destroy)
     Logger.log_info("\ayAutoForage: \awwill %s \at%s\aw.", destroy and "destroy" or "keep", itemName)
 end
 
-function Module:OnForageFound()
-    local now = Globals.GetTimeSeconds()
-    self.waiting = false
-
-    -- Not ours: a manual forage or the plugin. Leave that item alone.
-    if not self.lastForageAt or now - self.lastForageAt > 15 then
-        if Config:GetSetting('AFGEnabled') and not self.warnedOther then
-            self.warnedOther = true
-            Logger.log_warn("\ayAutoForage: something else is foraging too. If it's the MQ2AutoForage plugin, type /stopforage.")
-        end
-        return
+--- True if this zone is on the safe zone list. Short name, ignoring case.
+---@param zoneName string?
+---@return boolean
+function Module:IsSafeZone(zoneName)
+    if not zoneName or zoneName == "" then return false end
+    for _, listed in ipairs(Config:GetSetting('AFGSafeZones') or {}) do
+        if listed:lower() == zoneName:lower() then return true end
     end
+    return false
+end
 
-    self.handling = { since = now, nextAt = now + 0.3, attempts = 0, }
+--- Adds a zone to the safe zone list, or takes it off.
+---@param zoneName string? Zone short name
+---@param skip boolean
+function Module:SetSafeZone(zoneName, skip)
+    if not zoneName or zoneName == "" then return end
+    zoneName = zoneName:lower()
+
+    local newList = {}
+    for _, listed in ipairs(Config:GetSetting('AFGSafeZones') or {}) do
+        if listed:lower() ~= zoneName then table.insert(newList, listed) end
+    end
+    if skip then table.insert(newList, zoneName) end
+    table.sort(newList)
+
+    Config:SetSetting('AFGSafeZones', newList)
+    self.safeZones = newList
+    Logger.log_info("\ayAutoForage: \awwill %s in \at%s\aw.", skip and "not forage" or "forage", zoneName)
+end
+
+--- Remembers what was foraged, so only those items are ever touched on the cursor.
+---@param line string The success message, which has the item's name in it.
+function Module:OnForageFound(line)
+    self.waiting = false
+    if not Config:GetSetting('AFGEnabled') and not self.lastForageAt then return end
+
+    local now = Globals.GetTimeSeconds()
+    if not self.handling then
+        self.handling = { lines = {}, lastSeen = now, nextAt = now + 0.3, attempts = 0, }
+    end
+    table.insert(self.handling.lines, line or "")
+    self.handling.lastSeen = now
 end
 
 function Module:RecordFound(itemName)
@@ -252,7 +311,7 @@ function Module:GetBlocker()
     return nil
 end
 
---- Keeps or destroys what the last forage put on the cursor. A forage can give more than one item.
+--- Keeps or destroys foraged items on the cursor, and keeps trying until they're gone. A forage can give more than one.
 ---@param now number
 function Module:HandleCursor(now)
     local handling = self.handling
@@ -260,31 +319,46 @@ function Module:HandleCursor(now)
     local itemName = mq.TLO.Cursor.Name()
 
     if not itemName then
-        -- cleared, or it never showed up; wait a moment since a second item can land after the first
-        if now - handling.since > 2 and now >= handling.nextAt + 0.5 then self.handling = false end
+        -- all put away; wait a moment since a second item can land after the first
+        if now - handling.lastSeen > 5 then self.handling = false end
         return
     end
 
-    if handling.attempts >= 5 or now - handling.since > 10 then
-        Logger.log_warn("\ayAutoForage: couldn't clear \at%s\ay from the cursor, leaving it there.", itemName)
-        self.handling = false
+    local lineIdx = nil
+    for idx, line in ipairs(handling.lines) do
+        if line:find(itemName, 1, true) then
+            lineIdx = idx
+            break
+        end
+    end
+    if not lineIdx then
+        self.status = "Waiting: cursor holds an item that wasn't foraged"
         return
     end
 
-    if now < handling.nextAt or self:AnyBusyWindowOpen() then return end
-    handling.nextAt = now + 0.5
+    handling.lastSeen = now
+    if now < handling.nextAt then return end
+    if self:AnyBusyWindowOpen() then
+        self.status = string.format("Waiting to clear %s: a window is open", itemName)
+        return
+    end
+
     handling.attempts = handling.attempts + 1
+    handling.nextAt = now + (handling.attempts < 5 and 0.5 or 5)
 
-    if self:IsOnDestroyList(itemName) then
-        self.status = "Destroying " .. itemName
-        Core.DoCmd("/destroy")
-    else
-        self.status = "Keeping " .. itemName
-        Core.DoCmd("/autoinv")
-    end
+    local destroy = self:IsOnDestroyList(itemName)
+    self.status = (destroy and "Destroying " or "Keeping ") .. itemName
+    Core.DoCmd(destroy and "/destroy" or "/autoinv")
     mq.delay(500, function() return mq.TLO.Cursor.Name() ~= itemName end)
 
-    if mq.TLO.Cursor.Name() ~= itemName then self:RecordFound(itemName) end
+    if mq.TLO.Cursor.Name() ~= itemName then
+        self:RecordFound(itemName)
+        table.remove(handling.lines, lineIdx)
+        handling.attempts = 0
+    elseif handling.attempts == 5 then
+        Logger.log_warn("\ayAutoForage: \at%s\ay is still on the cursor, will keep trying. Free slots: %d, casting: %s, state: %s",
+            itemName, mq.TLO.Me.FreeInventory() or 0, tostring(mq.TLO.Me.Casting() or "no"), tostring(Globals.CurrentState))
+    end
 end
 
 function Module:Forage()
@@ -310,7 +384,13 @@ function Module:GiveTime()
     if #self.pendingChange > 0 then
         local changes = self.pendingChange
         self.pendingChange = {}
-        for _, change in ipairs(changes) do self:SetDestroy(change.name, change.destroy) end
+        for _, change in ipairs(changes) do
+            if change.zone then
+                self:SetSafeZone(change.zone == "current" and mq.TLO.Zone.ShortName() or change.zone, change.skip)
+            else
+                self:SetDestroy(change.name, change.destroy)
+            end
+        end
     end
 
     -- finish with an item we already foraged, even if foraging was just turned off
@@ -337,6 +417,11 @@ function Module:GiveTime()
 
     if (mq.TLO.Me.Skill("Forage")() or 0) <= 0 then
         self.status = "Inactive: this character doesn't have the Forage skill"
+        return
+    end
+
+    if Config:GetSetting('AFGSkipSafeZones') and self:IsSafeZone(mq.TLO.Zone.ShortName()) then
+        self.status = "Not foraging: this is a safe zone"
         return
     end
 
@@ -391,6 +476,22 @@ function Module:Render()
         Ui.Tooltip("Take this item off the destroy list.")
         ImGui.SameLine()
         ImGui.Text(itemName)
+        ImGui.PopID()
+    end
+
+    ImGui.SeparatorText("Safe Zones")
+    if ImGui.SmallButton("Add This Zone") then
+        table.insert(self.pendingChange, { zone = "current", skip = true, })
+    end
+    Ui.Tooltip("Don't forage in the zone you are in now.")
+    for idx, zoneName in ipairs(self.safeZones) do
+        ImGui.PushID("##_afg_zone_" .. idx)
+        if ImGui.SmallButton("Allow") then
+            table.insert(self.pendingChange, { zone = zoneName, skip = false, })
+        end
+        Ui.Tooltip("Forage in this zone again.")
+        ImGui.SameLine()
+        ImGui.Text(zoneName)
         ImGui.PopID()
     end
 end
