@@ -27,7 +27,7 @@ jobs:
         run: |
           mkdir dist
           echo "Build from commit $GITHUB_SHA" > dist/info.txt
-          zip -r dist/rgmercs.zip .
+          zip -r dist/rgmercs.zip . -x '.git/*'
 
       # Create release + upload asset
       - name: Create GitHub Release
