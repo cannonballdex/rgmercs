@@ -39,7 +39,7 @@
 
 <sup>** RGMercs developers do not support or condone any form of AFK play unless specifically allowed by a particular emu server... so, make sure you don't get crumbs in your keeb, dweeb.</sup>
 
-<sup>*** Like joining us on the [RG Discord](https://discord.gg/DymQBENR3h), or donating to our amazing MQ developers, [brainiac](https://www.redguides.com/community/threads/tip-the-macroquest-developer-brainiac.71209/) and [dannuic](https://www.redguides.com/community/threads/tip-the-macroquest-developer-dannuic.75656/) ... what did you think I meant? (Note that Knighly is also amazing, but is not currently accepting donations)</sup>
+<sup>*** Like donating to our amazing MQ developers, [brainiac](https://www.redguides.com/community/threads/tip-the-macroquest-developer-brainiac.71209/) and [dannuic](https://www.redguides.com/community/threads/tip-the-macroquest-developer-dannuic.75656/) ... what did you think I meant? (Note that Knighly is also amazing, but is not currently accepting donations)</sup>
 
 <img width="294" height="268" alt="image" src="https://github.com/user-attachments/assets/01e65bb2-a762-4606-acb6-d77ad47c2f3a" />
 <img width="358" height="264" alt="image" src="https://github.com/user-attachments/assets/78c47565-28c6-4496-93f6-b6bfc0dd1099" />
@@ -80,8 +80,6 @@ Getting settled in? Asking "why is that doing (that thing you don't like)?" RGMe
 - Feedback is always requested and taken seriously. PRs and other contributions are always welcome!
 - Additionally, this script is and will remain FOSS (Free, open-source software).
 
-To make a suggestion, or ask a question, find us on the RG Discord (in our #rg-mercs channel), the RG Forums, or any "MQ" discord channel for our supported emu servers.
-
 ***A special thanks to our contributors, users, and to those who have given us advice, feedback or assistance along the way!***
 
 <img width="366" height="411" alt="image" src="https://github.com/user-attachments/assets/c209e459-de42-45e0-9b4e-661a86a198bd" />
@@ -92,6 +90,6 @@ To make a suggestion, or ask a question, find us on the RG Discord (in our #rg-m
 
 - **Original project:** [DerpleDude/rgmercs](https://github.com/DerpleDude/rgmercs), Copyright (C) 2025 Derple, Algar and the rgmercs contributors.
 - **This fork:** [cannonballdex/rgmercs](https://github.com/cannonballdex/rgmercs), modified 2025-2026 by Cannonballdex. Changes made since May 2026 are dated in the commit history.
-- **Problems with this version:** please report them to this fork, not to the original authors.
+- **Problems with this version:** please bring them to [this fork](https://github.com/cannonballdex/rgmercs), not to the original authors, their Discord or their forums.
 - **License:** GNU General Public License, version 3 or later. You may use, change and share it under the same license. See [LICENSE](LICENSE).
 - **No warranty:** this program comes with no warranty. Use it at your own risk.

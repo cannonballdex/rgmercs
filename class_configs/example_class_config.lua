@@ -1,7 +1,7 @@
 -- Requires: here we load and run libraries ("utils" as we have named them) which contain functions that we call in this file.
 -- Every file is different, we generally only require if we actually need something from that file.
 -- If you end up using a table or function from a library that isn't called here, you'll need to add it. You can copy paste from other files!
--- Please not that modules are accessed differently (Through the Exec function in the Modules util). Ask in Discord for help with that one if you need that access!
+-- Please not that modules are accessed differently (Through the Exec function in the Modules util).
 -- Reference: https://www.lua.org/pil/8.1.html
 local mq           = require('mq')
 local ItemManager  = require("utils.item_manager")

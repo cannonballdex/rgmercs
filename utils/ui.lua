@@ -379,7 +379,7 @@ function Ui.RenderConfigSelector()
             ClassLoader.reloadConfig()
         end
         Ui.Tooltip(
-            "Select your current server/environment.\nLive: Official EQ Servers (Live, Test, TLP).\nProject Lazarus, EQ Might, Hidden Forest: Supported EMU servers.\nAlpha, Beta: Configs in testing. Often preferred, with some caveats (see forum sticky).\nCustom: Copies of the above configs that you have edited yourself.")
+            "Select your current server/environment.\nLive: Official EQ Servers (Live, Test, TLP).\nProject Lazarus, EQ Might, Hidden Forest: Supported EMU servers.\nAlpha, Beta: Configs in testing. Often preferred, with some caveats.\nCustom: Copies of the above configs that you have edited yourself.")
 
         ImGui.SameLine()
         if ImGui.SmallButton(Icons.FA_REFRESH .. " Refresh List") then
