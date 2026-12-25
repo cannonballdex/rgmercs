@@ -2,6 +2,8 @@
 <img width="256" height="379" alt="image" src="https://github.com/user-attachments/assets/d99e3638-b188-4c70-bf37-bd1ad740b7a8" />
 </p>
 
+> **This is the Cannonballdex fork**, a modified version of [RGMercs](https://github.com/DerpleDude/rgmercs) by Derple, Algar and the rgmercs contributors. See [Fork, Credits and License](#fork-credits-and-license).
+
 **RGMercs** is designed to transform your group from a jumbled mix of ***suspect social hotkeys***, ***asinine alt-tabbing*** and ***carpal-tunnel clicking*** into a **HIGH-FUNCTIONING SLAUGHTER MACHINE**.
 
 **"THIS SOUNDS ABSOLUTELY AMAZING, CANNONBALLDEX!"** <sup>(said nobody, but let's pretend)</sup>
@@ -84,3 +86,12 @@ To make a suggestion, or ask a question, find us on the RG Discord (in our #rg-m
 
 <img width="366" height="411" alt="image" src="https://github.com/user-attachments/assets/c209e459-de42-45e0-9b4e-661a86a198bd" />
 
+&nbsp;
+
+## Fork, Credits and License
+
+- **Original project:** [DerpleDude/rgmercs](https://github.com/DerpleDude/rgmercs), Copyright (C) 2025 Derple, Algar and the rgmercs contributors.
+- **This fork:** [cannonballdex/rgmercs](https://github.com/cannonballdex/rgmercs), modified 2025-2026 by Cannonballdex. Changes made since May 2026 are dated in the commit history.
+- **Problems with this version:** please report them to this fork, not to the original authors.
+- **License:** GNU General Public License, version 3 or later. You may use, change and share it under the same license. See [LICENSE](LICENSE).
+- **No warranty:** this program comes with no warranty. Use it at your own risk.
