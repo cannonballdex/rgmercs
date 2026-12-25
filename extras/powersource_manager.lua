@@ -48,6 +48,13 @@ Module.FAQ = {
             "at, say, a food item.",
         Settings_Used = "PSMItemName",
     },
+    {
+        Question = "Why is my equipped Power Source shown in yellow?",
+        Answer   = "Green means it suits your class's role (tank, melee, caster or healer). Yellow means it is made for " ..
+            "another role, or is one this module doesn't know. Hover the name to see which. The color is only a " ..
+            "reminder - it never swaps the item for you.",
+        Settings_Used = "",
+    },
 }
 
 --- Checks whether a resolved item TLO can be worn in the Power Source slot.
@@ -107,6 +114,65 @@ local function PickUpFromBag(pack, slot)
         Core.DoCmd('/nomodkey /itemnotify pack%d leftmouseup', pack)
     end
     mq.delay(1000, function() return mq.TLO.Cursor.ID() ~= nil end)
+end
+
+-- Which power sources suit which class, by role (tank, melee, caster, healer).
+-- Same data as the easy and ps_tracker scripts: when a new set comes out, add it in all three.
+
+-- Named sets are "<Set> <Role word> Source"
+local SETS = {
+    ['Riven Arcana'] = true,
+    ['Unparalleled'] = true,
+    ['Emberquartz'] = true,
+    ['Luclinite'] = true,
+    ['Shadowstone'] = true,
+}
+
+local ROLE_WORDS = {
+    Slayer = 'melee', Attacker = 'melee',
+    Protector = 'tank', Defender = 'tank',
+    Conjuror = 'caster', Convoker = 'caster',
+    Wayfarer = 'healer', Mendicant = 'healer',
+}
+
+-- One-off sources that suit every class
+local ANY_ROLE = {
+    ["Xorbb's Caged Hatred"] = true,
+    ['Thaell Ew Totem'] = true,
+    ['Ocean Purification Stone'] = true,
+    ['Geomantic Steelstone'] = true,
+    ['Combine Power Shard'] = true,
+    ['Cliff Stone'] = true,
+    ['Enchanted Dragon Scale'] = true,
+    ['Scorpikis Worry Stone'] = true,
+    ['Magma Stone'] = true,
+}
+
+local CLASS_ROLE = {
+    WAR = 'tank', PAL = 'tank', SHD = 'tank',
+    BER = 'melee', ROG = 'melee', MNK = 'melee',
+    RNG = 'melee', BST = 'melee', BRD = 'melee',
+    WIZ = 'caster', MAG = 'caster', NEC = 'caster', ENC = 'caster',
+    CLR = 'healer', DRU = 'healer', SHM = 'healer',
+}
+
+--- Decides whether a power source suits a class.
+--- @param name string|nil Equipped power source name.
+--- @param class string|nil Class short name.
+--- @return boolean suits
+--- @return string note Text for the tooltip.
+local function PowerSourceRole(name, class)
+    local classRole = CLASS_ROLE[class or '']
+    if not name or not classRole then return false, 'Power source not checked' end
+    if ANY_ROLE[name] then return true, 'Correct power source (suits every class)' end
+
+    local set, word = name:match('^(.-) (%a+) Source$')
+    local role = set and SETS[set] and ROLE_WORDS[word]
+    if not role then
+        return false, 'Unknown power source, this character needs a ' .. classRole .. ' one'
+    end
+    if role == classRole then return true, 'Correct power source (' .. role .. ')' end
+    return false, 'Wrong power source: this is a ' .. role .. ' one, this character needs a ' .. classRole .. ' one'
 end
 
 Module.DefaultConfig = {
@@ -398,10 +464,19 @@ function Module:Render()
     ImGui.SameLine()
     if not name then
         Ui.RenderColoredText(Globals.Constants.Colors.ConditionFailColor, "None")
-    elseif (power or 0) <= 0 then
-        Ui.RenderColoredText(Globals.Constants.Colors.ConditionFailColor, "%s (Depleted)", name)
     else
-        Ui.RenderColoredText(Globals.Constants.Colors.ConditionPassColor, "%s (%d)", name, power)
+        -- Green when it suits this class, yellow when it does not
+        local suits, note = PowerSourceRole(name, mq.TLO.Me.Class.ShortName())
+        local nameColor = suits and Globals.Constants.Colors.ConditionPassColor or Globals.Constants.Colors.ConditionMidColor
+        if (power or 0) > 0 then
+            Ui.RenderColoredText(nameColor, "%s (%d)", name, power)
+            Ui.Tooltip(note)
+        else
+            Ui.RenderColoredText(nameColor, "%s", name)
+            Ui.Tooltip(note)
+            ImGui.SameLine()
+            Ui.RenderColoredText(Globals.Constants.Colors.ConditionFailColor, "(Depleted)")
+        end
     end
 
     if self.lastAction then
