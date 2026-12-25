@@ -1,7 +1,7 @@
 local Globals  = require("utils.globals")
 local Base     = require("modules.base")
 
-local Module   = { _version = '0.1a', _name = "Contributors", _author = 'Cannonballdex', }
+local Module   = { _version = '0.1a', _name = "Contributors", _author = 'Derple, Cannonballdex', }
 Module.__index = Module
 setmetatable(Module, { __index = Base, })
 

@@ -11,7 +11,7 @@ local Combat       = require("utils.combat")
 
 local _ClassConfig = {
     _version          = "3.0 - Project Lazarus",
-    _author           = "Cannonballdex",
+    _author           = "Algar, Derple, Cannonballdex",
     ['ModeChecks']    = {
         IsTanking = function() return Core.IsModeActive("Tank") end,
     },

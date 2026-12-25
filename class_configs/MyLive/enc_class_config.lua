@@ -62,7 +62,7 @@ end
 
 local _ClassConfig    = {
     _version          = "1.5.1 - Live",
-    _author           = "Cannonballdex, Grimmier",
+    _author           = "Derple, Grimmier, Algar, Cannonballdex",
     ['ModeChecks']    = {
         CanMez     = function() return true end,
         CanCharm   = function() return true end,

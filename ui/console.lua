@@ -5,7 +5,7 @@ local Ui                  = require('utils.ui')
 local Icons               = require('mq.ICONS')
 local Logger              = require("utils.logger")
 
-local ConsoleUI           = { _version = '1.0', _name = "ConsoleUI", _author = 'Cannonballdex', }
+local ConsoleUI           = { _version = '1.0', _name = "ConsoleUI", _author = 'Derple, Cannonballdex', }
 ConsoleUI.__index         = ConsoleUI
 ConsoleUI.logFilterLocked = true
 

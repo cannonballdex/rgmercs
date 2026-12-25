@@ -8,7 +8,7 @@ local Core      = require("utils.core")
 
 return {
     _version          = "2.1 - EQ Might",
-    _author           = "Cannonballdex",
+    _author           = "Algar, Derple, Cannonballdex",
     ['ModeChecks']    = {
         IsRezing = function() return Core.GetResolvedActionMapItem('RezStaff') ~= nil and (Config:GetSetting('DoBattleRez') or Targeting.GetXTHaterCount() == 0) end,
     },

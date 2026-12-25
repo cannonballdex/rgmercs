@@ -11,7 +11,7 @@ local Combat    = require("utils.combat")
 
 return {
     _version              = "2.1 - EQ Might",
-    _author               = "Cannonballdex",
+    _author               = "Algar, Cannonballdex",
     ['ModeChecks']        = {
         IsHealing = function() return Config:GetSetting('DoHeals') end,
         IsRezing = function() return Core.GetResolvedActionMapItem('RezStaff') ~= nil and (Config:GetSetting('DoBattleRez') or Targeting.GetXTHaterCount() == 0) end,

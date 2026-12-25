@@ -12,7 +12,7 @@ local Combat       = require("utils.combat")
 local _ClassConfig = {
     -- Added Mayhem line for AE taunt
     _version          = "3.1 - EQ Might",
-    _author           = "Cannonballdex",
+    _author           = "Algar, Derple, Cannonballdex",
     ['ModeChecks']    = {
         IsTanking = function() return Core.IsModeActive("Tank") end,
         IsRezing = function() return Core.GetResolvedActionMapItem('RezStaff') ~= nil and (Config:GetSetting('DoBattleRez') or Targeting.GetXTHaterCount() == 0) end,

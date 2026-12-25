@@ -363,7 +363,7 @@ local function RGInit(...)
     printf("\aw****************************")
     printf("\aw\awWelcome to \ag%s", Config._AppName)
     printf("\aw\awVersion \ag%s \aw(\at%s\aw)", Config._version, Config._subVersion)
-    printf("\aw\awBy \ag%s", Config._author)
+    printf("\aw\awFork by \ag%s", Config._author)
     printf("\aw****************************")
     -- keep these for easy editing/addition later
     printf("\agRGMercs! Where even fun has an option and a command attached.")

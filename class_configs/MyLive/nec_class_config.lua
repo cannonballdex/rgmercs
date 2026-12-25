@@ -18,7 +18,7 @@ local Casting      = require("utils.casting")
 
 local _ClassConfig = {
     _version            = "1.2 - Live",
-    _author             = "Cannonballdex, Grimmier",
+    _author             = "Derple, Grimmier, Algar, Cannonballdex",
     ['Modes']           = {
         'DPS',
     },

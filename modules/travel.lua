@@ -8,7 +8,7 @@ local Targeting = require("utils.targeting")
 local Logger    = require("utils.logger")
 local Base      = require("modules.base")
 
-local Module    = { _version = '0.1a', _name = "Travel", _author = 'Cannonballdex', }
+local Module    = { _version = '0.1a', _name = "Travel", _author = 'Derple, Cannonballdex', }
 Module.__index  = Module
 setmetatable(Module, { __index = Base, })
 

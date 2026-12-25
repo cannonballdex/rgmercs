@@ -78,7 +78,7 @@ local Tooltips     = {
 local _ClassConfig = {
     -- Added BladeDisc line for AE taunt, return spears to ST
     _version          = "2.6 - EQ Might",
-    _author           = "Cannonballdex",
+    _author           = "Algar, Derple, Cannonballdex",
     ['ModeChecks']    = {
         IsTanking = function() return Core.IsModeActive("Tank") end,
         IsRezing = function() return Core.GetResolvedActionMapItem('RezStaff') ~= nil and (Config:GetSetting('DoBattleRez') or Targeting.GetXTHaterCount() == 0) end,

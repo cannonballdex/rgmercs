@@ -9,7 +9,7 @@ local Logger       = require("utils.logger")
 
 local _ClassConfig = {
     _version              = "2.2 - Project Lazarus",
-    _author               = "Cannonballdex, Robban",
+    _author               = "Algar, Derple, Robban, Cannonballdex",
     ['ModeChecks']        = {
         IsHealing = function() return true end,
         IsCuring = function() return Config:GetSetting('DoCureAA') or Config:GetSetting('DoCureSpells') end,

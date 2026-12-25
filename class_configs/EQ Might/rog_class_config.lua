@@ -9,7 +9,7 @@ local Logger    = require("utils.logger")
 
 return {
     _version          = "2.2 - EQ Might",
-    _author           = "Cannonballdex, mackal",
+    _author           = "Derple, Algar, mackal, Cannonballdex",
     ['ModeChecks']    = {
         IsRezing = function() return Core.GetResolvedActionMapItem('RezStaff') ~= nil and (Config:GetSetting('DoBattleRez') or Targeting.GetXTHaterCount() == 0) end,
     },

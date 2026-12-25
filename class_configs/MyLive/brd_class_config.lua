@@ -59,7 +59,7 @@ local Tooltips     = {
 
 local _ClassConfig = {
     _version          = "2.3 - Live",
-    _author           = "Cannonballdex, Grimmier, Tiddliestix, SonicZentropy",
+    _author           = "Algar, Derple, Grimmier, Tiddliestix, SonicZentropy, Cannonballdex",
     ['Modes']         = {
         'General',
     },

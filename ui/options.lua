@@ -12,7 +12,7 @@ local Tables                    = require('utils.tables')
 local ImAnim                    = require('ImAnim')
 local Set                       = require("mq.Set")
 
-local OptionsUI                 = { _version = '1.0', _name = "OptionsUI", _author = 'Cannonballdex', }
+local OptionsUI                 = { _version = '1.0', _name = "OptionsUI", _author = 'Derple, Cannonballdex', }
 OptionsUI.__index               = OptionsUI
 OptionsUI.selectedGroup         = "General"
 OptionsUI.HighlightedCategories = Set.new({})

@@ -40,7 +40,7 @@ end
 
 local _ClassConfig = {
     _version              = "2.1.1 - Live",
-    _author               = "Cannonballdex, Grimmier",
+    _author               = "Derple, Grimmier, Cannonballdex",
     ['ModeChecks']        = {
         IsHealing  = function() return true end,
         IsCuring   = function() return Core.IsModeActive("Heal") end,
@@ -54,7 +54,7 @@ local _ClassConfig = {
     },
     ['Cures']             = {
         -- this code is slightly ineffecient since we only have SingleTgtCure here, but adding more options would have us change it back to this
-        -- -- since it is only run at startup, i'm fine with it. - Cannonballdex 8/29/25
+        -- -- since it is only run at startup, i'm fine with it. - Algar 8/29/25
         GetCureSpells = function(self)
             --(re)initialize the table for loadout changes
             self.TempSettings.CureSpells = {}

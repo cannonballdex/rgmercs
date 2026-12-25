@@ -10,7 +10,7 @@ local Zep           = require('Zep')
 local Base          = require("modules.base")
 local CHANNEL_COLOR = IM_COL32(215, 154, 66)
 
-local Module        = { _version = '0.1a', _name = "Debug", _author = 'Cannonballdex', }
+local Module        = { _version = '0.1a', _name = "Debug", _author = 'Derple, Cannonballdex', }
 Module.__index      = Module
 setmetatable(Module, { __index = Base, })
 Module.FAQ                       = {}

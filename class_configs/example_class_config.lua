@@ -29,7 +29,7 @@ local Tooltips     = {
 -- The class config table itself, which is largely controlled by the class module. Version/Author can be as you'd like, this is what displays in the UI.
 local _ClassConfig = {
     _version          = "3.0 - Live",
-    _author           = "Cannonballdex",
+    _author           = "Algar, Derple, Cannonballdex",
     -- Mode Checks: Functions to check under what conditions a PC will perform certain special checks or actions.
     -- For example, we won't run rez checks if your IsRezzing doesn't return true for that PC.
     -- SHD CAN'T DO ALL THIS STUFF! I stole them from other configs for illustrations. Generally, you can copy the checks from the default config for your class.

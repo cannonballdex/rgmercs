@@ -11,7 +11,7 @@ local Logger      = require("utils.logger")
 local ConfigShare = require("utils.rg_config_share")
 local Set         = require('mq.set')
 
-local Binds       = { _version = '0.1a', _name = "Binds", _author = 'Cannonballdex', }
+local Binds       = { _version = '0.1a', _name = "Binds", _author = 'Derple, Cannonballdex', }
 
 Binds.MainHandler = function(cmd, ...)
     if not cmd or cmd:len() == 0 then cmd = "help" end
@@ -430,7 +430,7 @@ Binds.Handlers    = {
     },
     ['help'] = {
         handler = function()
-            printf("RGMercs [%s/%s] by: %s running for %s (%s)", Config._version, Config._subVersion, Config._author,
+            printf("RGMercs [%s/%s] fork by: %s running for %s (%s)", Config._version, Config._subVersion, Config._author,
                 Globals.CurLoadedChar,
                 Globals.CurLoadedClass)
             printf("\n\agCore \awCommand Help\aw\n------------\n")

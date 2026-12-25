@@ -8,7 +8,7 @@ local NamedDefault = require("namedlist.named_default")
 local NamedEQMight = require("namedlist.named_eqmight")
 local Base         = require("modules.base")
 
-local Module       = { _version = '1.1', _name = "Named", _author = 'Cannonballdex, Grimmier', }
+local Module       = { _version = '1.1', _name = "Named", _author = 'Derple, Algar, Grimmier, Cannonballdex', }
 Module.__index     = Module
 setmetatable(Module, { __index = Base, })
 

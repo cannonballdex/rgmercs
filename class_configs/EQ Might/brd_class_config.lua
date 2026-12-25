@@ -42,7 +42,7 @@ local Tooltips     = {
 
 local _ClassConfig = {
     _version          = "3.2 - EQ Might",
-    _author           = "Cannonballdex, Grimmier, Tiddliestix, SonicZentropy",
+    _author           = "Algar, Derple, Grimmier, Tiddliestix, SonicZentropy, Cannonballdex",
     ['Modes']         = { --other modes to reorder spell priorities may be added back in at a later date.
         'General',
     },

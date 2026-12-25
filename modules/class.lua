@@ -23,7 +23,7 @@ local Base        = require('modules.base')
 
 require('utils.datatypes')
 
-local Module   = { _version = '0.1a', _name = "Class", _author = 'Cannonballdex', }
+local Module   = { _version = '0.1a', _name = "Class", _author = 'Derple, Cannonballdex', }
 Module.__index = Module
 setmetatable(Module, { __index = Base, })
 

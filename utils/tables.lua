@@ -1,4 +1,4 @@
-local Tables   = { _version = '1.0', _name = "Tables", _author = 'Cannonballdex', }
+local Tables   = { _version = '1.0', _name = "Tables", _author = 'Derple, Cannonballdex', }
 Tables.__index = Tables
 
 --- Gets the size of a table.

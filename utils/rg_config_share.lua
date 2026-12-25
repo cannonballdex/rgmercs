@@ -1,6 +1,6 @@
 -- do not require rgmercs specific things here so that this can be used in other scripts.
 
-local ConfigShare   = { _version = '1.0', _name = "RG Config Share", _author = 'Cannonballdex', }
+local ConfigShare   = { _version = '1.0', _name = "RG Config Share", _author = 'Derple, Cannonballdex', }
 ConfigShare.__index = ConfigShare
 
 local b             = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'

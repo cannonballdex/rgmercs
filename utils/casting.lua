@@ -14,7 +14,7 @@ local Tables       = require("utils.tables")
 local Events       = require("utils.events")
 local Set          = require('mq.set')
 
-local Casting      = { _version = '2.0', _name = "Casting", _author = 'Cannonballdex', }
+local Casting      = { _version = '2.0', _name = "Casting", _author = 'Derple, Algar, Cannonballdex', }
 Casting.__index    = Casting
 Casting.Memorizing = false
 
@@ -853,7 +853,7 @@ end
 
 --- Checks if a gambit spell is active.
 --- @return boolean Returns true if the gambit condition is met, false otherwise.
-function Casting.GambitCheck() -- This should probably be moved to wizard as a helper --Cannonballdex
+function Casting.GambitCheck() -- This should probably be moved to wizard as a helper --Algar
     local gambitSpell = Core.GetResolvedActionMapItem('GambitSpell')
     if not gambitSpell or not gambitSpell() then return false end
 
@@ -1868,7 +1868,7 @@ function Casting.UseSong(songName, targetId, bAllowMem, retryCount)
                     clipDelay = clipDelay - 10
                 end
             else
-                -- Cannonballdex note 2/3/26: for insults, mezzes, etc, lets just use a static delay. I'm not sure whats possible and feel like it would add 800 more lines of code. I'll keep thinking about it.
+                -- Algar note 2/3/26: for insults, mezzes, etc, lets just use a static delay. I'm not sure whats possible and feel like it would add 800 more lines of code. I'll keep thinking about it.
                 -- -- In my testing, buffs were generally detected in half to 3/4 of my ping, (Delay 170, buffs detected on average 100-120ms remaining on clip), so we might be able to squeak a tiny bit more performance at a later date
                 mq.delay(clipDelay)
             end

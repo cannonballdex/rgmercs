@@ -13,7 +13,7 @@ local Config   = {
     _subVersion = "Shattering of Ro",
     _name       = "Config",
     _AppName    = "RGMercs Lua Edition",
-    _author     = 'Lead Devs: Cannonballdex',
+    _author     = 'Cannonballdex', -- who this fork is by; the original authors are listed in README.md and each file
 }
 Config.__index = Config
 printf("Loading Config DB Module...")
@@ -338,7 +338,7 @@ Config.DefaultConfig                                     = {
     },
 
     --Misc
-    ['InstantRelease']             = { --Cannonballdex note: Wondering who uses this? I can't imagine a usecase that doesn't involve scripts or afk and this could be handled in those scripts
+    ['InstantRelease']             = { --Algar note: Wondering who uses this? I can't imagine a usecase that doesn't involve scripts or afk and this could be handled in those scripts
         DisplayName = "Instant Release",
         Group = "General",
         Header = "Misc",
@@ -1972,7 +1972,7 @@ Config.DefaultConfig                                     = {
         Category = "ForceTarget Window",
         Index = 10,
         Tooltip = "Show ForceTarget controls to clear/set forced targets.",
-        Default = false, -- defaulted to false just to annoy Cannonballdex
+        Default = false, -- defaulted to false just to annoy Algar
     },
     ['FTHPOverlay']                      = {
         DisplayName = "HP % Overlay for ForceTarget Window",

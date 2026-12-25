@@ -1,7 +1,7 @@
 local mq              = require('mq')
 local Globals         = require('utils.globals')
 
-local ImagesUI        = { _version = '1.0', _name = "ImagesUI", _author = 'Cannonballdex', }
+local ImagesUI        = { _version = '1.0', _name = "ImagesUI", _author = 'Derple, Cannonballdex', }
 ImagesUI.__index      = ImagesUI
 -- Icon Rendering
 ImagesUI.cannonballdexImg      = mq.CreateTexture(mq.TLO.Lua.Dir() .. "/rgmercs/extras/cannonballdex_60.png")

@@ -9,7 +9,7 @@ local Logger  = require("utils.logger")
 local Strings = require("utils.strings")
 local LuaFS   = require('lfs')
 
-local Core    = { _version = '1.0', _name = "Core", _author = 'Cannonballdex', }
+local Core    = { _version = '1.0', _name = "Core", _author = 'Derple, Cannonballdex', }
 Core.__index  = Core
 
 --- Scans for updates in the class_configs folder.

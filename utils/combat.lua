@@ -12,7 +12,7 @@ local Strings   = require("utils.strings")
 local Movement  = require("utils.movement")
 local Events    = require("utils.events")
 
-local Combat    = { _version = '1.0', _name = "Combat", _author = 'Cannonballdex', }
+local Combat    = { _version = '1.0', _name = "Combat", _author = 'Derple, Cannonballdex', }
 Combat.__index  = Combat
 Combat.AssistStall = { id = 0, since = 0, announced = false, }
 
@@ -410,7 +410,7 @@ function Combat.ProcessXTarget(xtSpawn, radius, namedPref, hpPref, immediate, pr
     Logger.log_verbose("MATargetScan Found %s [%d] Distance: %d", xtName, spawnId, xtSpawn.Distance() or 0)
 
     -- Check for lack of aggro and make sure we get the ones we haven't aggro'd. We can only get aggro data from xtargs
-    -- Added move check to prevent false positives on the pull from things like bard song aggro. Testing. Cannonballdex 3/5/25
+    -- Added move check to prevent false positives on the pull from things like bard song aggro. Testing. Algar 3/5/25
     -- Coarse check to determine if a mob is _not_ mezzed. No point in waking a mezzed mob if we don't need to.
     if aggroScan and myLevel >= 20
         and xtSpawn.PctAggro() < 100 and not xtSpawn.Moving() and Core.IsTanking()

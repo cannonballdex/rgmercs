@@ -12,9 +12,9 @@ return {
     -- 1.1 added Dicho to rotation -SCVOne
     -- 1.2 added Bfrenzy  timer 11 -SCVOne
     -- 1.3 seperated DPS into 3 sections to increase freq of attacks -SCVOne
-    -- 1.4 Added toggle for Disconcering Disc, Fixed errors in burn phase with minor refactors --Cannonballdex
+    -- 1.4 Added toggle for Disconcering Disc, Fixed errors in burn phase with minor refactors --Algar
 
-    _author           = "Cannonballdex, SCVOne",
+    _author           = "Derple, SCVOne, Algar, Cannonballdex",
     ['Modes']         = {
         'DPS',
     },
@@ -508,7 +508,7 @@ return {
                 end,
             },
         },
-        ['Burn'] = { --This really needs to be refactored with helper functions sometime. Other prioriities atm. Cannonballdex 3/2/25
+        ['Burn'] = { --This really needs to be refactored with helper functions sometime. Other prioriities atm. Algar 3/2/25
             {
                 name = "PrimaryBurnDisc",
                 type = "Disc",

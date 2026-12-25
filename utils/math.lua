@@ -1,4 +1,4 @@
-local Math   = { _version = '1.0', _name = "Math", _author = 'Cannonballdex', }
+local Math   = { _version = '1.0', _name = "Math", _author = 'Derple, Cannonballdex', }
 Math.__index = Math
 
 --- Calculates the distance between two points (x1, y1) and (x2, y2).

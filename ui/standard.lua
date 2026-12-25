@@ -296,11 +296,11 @@ function StandardUI:RenderTarget()
     end
 
     if not Config.DbConsistencyCheckPass then
-        warningMessage = warningMessage and warningMessage .. "\n" or "" .. "Database Consistency Check Failed! Please check logs and report to Derple and Algar!"
+        warningMessage = warningMessage and warningMessage .. "\n" or "" .. "Database Consistency Check Failed! Please check logs and report it at github.com/cannonballdex/rgmercs/issues"
     end
 
     if not Config.UnitTestsPass then
-        warningMessage = warningMessage and warningMessage .. "\n" or "" .. "Unit Tests Failed! Please check logs and report to Derple and Algar!"
+        warningMessage = warningMessage and warningMessage .. "\n" or "" .. "Unit Tests Failed! Please check logs and report it at github.com/cannonballdex/rgmercs/issues"
     end
 
     if warningMessage then
@@ -393,7 +393,7 @@ function StandardUI:RenderMainWindow(imgui_style, openGUI, flags)
                 titlePos = ImVec2(titlePos.x, titlePos.y + ImGui.GetTextLineHeightWithSpacing())
                 ImGui.SetCursorPos(titlePos)
 
-                Ui.RenderText("Author(s): %s", Modules:ExecModule("Class", "GetAuthorString"))
+                Ui.RenderText("Fork by: %s", Config._author)
 
                 ImGui.NewLine()
 

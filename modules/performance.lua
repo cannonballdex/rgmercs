@@ -11,7 +11,7 @@ local ImPlot              = require('ImPlot')
 local ScrollingPlotBuffer = require('utils.scrolling_plot_buffer')
 local Base                = require("modules.base")
 
-local Module              = { _version = '0.1a', _name = "Perf", _author = 'Cannonballdex', }
+local Module              = { _version = '0.1a', _name = "Perf", _author = 'Derple, Cannonballdex', }
 Module.__index            = Module
 setmetatable(Module, { __index = Base, })
 Module.FAQ                = {}

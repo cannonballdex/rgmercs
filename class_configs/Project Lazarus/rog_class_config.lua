@@ -10,7 +10,7 @@ local Logger    = require("utils.logger")
 
 return {
     _version          = "2.1 - Project Lazarus",
-    _author           = "Cannonballdex, mackal",
+    _author           = "Derple, Algar, mackal, Cannonballdex",
     ['Modes']         = {
         'DPS',
     },

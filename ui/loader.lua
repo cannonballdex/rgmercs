@@ -9,7 +9,7 @@ local Ui       = require("utils.ui")
 -- seed the rng
 math.randomseed(mq.gettime())
 
-local LoaderUI           = { _version = '1.0', _name = "LoaderUI", _author = 'Cannonballdex', }
+local LoaderUI           = { _version = '1.0', _name = "LoaderUI", _author = 'Derple, Cannonballdex', }
 LoaderUI.__index         = LoaderUI
 LoaderUI.Initialized     = false
 

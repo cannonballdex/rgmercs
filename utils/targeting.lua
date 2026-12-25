@@ -9,7 +9,7 @@ local Strings               = require("utils.strings")
 local Movement              = require("utils.movement")
 local Set                   = require('mq.set')
 
-local Targeting             = { _version = '1.0', _name = "Targeting", _author = 'Cannonballdex', }
+local Targeting             = { _version = '1.0', _name = "Targeting", _author = 'Derple, Cannonballdex', }
 Targeting.__index           = Targeting
 Targeting.ForceNamed        = false
 Targeting.ForceBurnTargetID = 0

@@ -12,7 +12,7 @@ local Combat      = require("utils.combat")
 
 local _ClassConfig = {
     _version          = "2.2 - Live",
-    _author           = "Cannonballdex",
+    _author           = "Algar, Derple, Cannonballdex",
     ['ModeChecks']    = {
         IsTanking = function() return Core.IsModeActive("Tank") end,
     },

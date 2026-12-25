@@ -6,7 +6,7 @@ local Modules  = require("utils.modules")
 local Logger   = require("utils.logger")
 local Comms    = require("utils.comms")
 
-local Events   = { _version = '1.0', _name = "Events", _author = 'Cannonballdex', }
+local Events   = { _version = '1.0', _name = "Events", _author = 'Derple, Cannonballdex', }
 
 Events.__index = Events
 

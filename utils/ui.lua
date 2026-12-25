@@ -23,7 +23,7 @@ local bluespellBg                  = mq.FindTextureAnimation("BlueIconBackground
 
 local ICON_SIZE                    = 20
 
-local Ui                           = { _version = '1.0', _name = "Ui", _author = 'Cannonballdex', }
+local Ui                           = { _version = '1.0', _name = "Ui", _author = 'Derple, Cannonballdex', }
 
 Ui.__index                         = Ui
 Ui.ConfigFilter                    = ""

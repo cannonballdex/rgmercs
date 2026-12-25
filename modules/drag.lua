@@ -8,7 +8,7 @@ local Comms     = require("utils.comms")
 local DanNet    = require('lib.dannet.helpers')
 local Base      = require("modules.base")
 
-local Module    = { _version = '0.1a', _name = "Drag", _author = 'Cannonballdex', }
+local Module    = { _version = '0.1a', _name = "Drag", _author = 'Derple, Cannonballdex', }
 Module.__index  = Module
 setmetatable(Module, { __index = Base, })
 

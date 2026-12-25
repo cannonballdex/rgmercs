@@ -2,7 +2,7 @@ local ImGui    = require('ImGui')
 local Base     = require("modules.base")
 local MapUI    = require("ui.map")
 
-local Module   = { _version = '1.0', _name = "Map", _author = 'Cannonballdex', }
+local Module   = { _version = '1.0', _name = "Map", _author = 'Derple, Cannonballdex', }
 Module.__index = Module
 setmetatable(Module, { __index = Base, })
 

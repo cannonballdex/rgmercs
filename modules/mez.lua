@@ -15,7 +15,7 @@ local Events    = require("utils.events")
 local Base      = require("modules.base")
 require('utils.datatypes')
 
-local Module   = { _version = '0.1a', _name = "Mez", _author = 'Cannonballdex', }
+local Module   = { _version = '0.1a', _name = "Mez", _author = 'Derple, Cannonballdex', }
 Module.__index = Module
 setmetatable(Module, { __index = Base, })
 Module.FAQ                     = {}
@@ -468,7 +468,7 @@ function Module:AEMezCheck()
             --using MezRadius because our instrument-modified song range is not exposed and would require excessive code to determine (checking base(1) of focus2 itemspell and math, etc)
             angryMobCount = mq.TLO.SpawnCount(string.format("npc xtarhater radius %d", Config:GetSetting('MezRadius')))()
             mobCount = mq.TLO.SpawnCount(string.format("npc radius %d", Config:GetSetting('MezRadius')))()
-        else --I think this can all be refactored to something simpler (we need to check from the AutoTarget, which is who we end up casting on), will look later. -- Cannonballdex 1/7/2025
+        else --I think this can all be refactored to something simpler (we need to check from the AutoTarget, which is who we end up casting on), will look later. -- Algar 1/7/2025
             local nearestSpawn = mq.TLO.NearestSpawn(1, mezNPCFilter)
             if not nearestSpawn or not nearestSpawn() then
                 nearestSpawn = mq.TLO.NearestSpawn(1, mezNPCPetFilter)
@@ -685,7 +685,7 @@ function Module:ProcessMezList()
 
                         self:StopCast()
 
-                        -- Cannonballdex note 4/5/2025: This entire thing could likely be refactored. It works much better than before, where we would have ae mez checked once and then we would use 6 single target mezzes instead.
+                        -- Algar note 4/5/2025: This entire thing could likely be refactored. It works much better than before, where we would have ae mez checked once and then we would use 6 single target mezzes instead.
                         -- The choice of using the autotarget for an AEMez really sucks on targets that die quickly; but I suppose the mez isn't as important if they do.
                         -- There are also instances where we recast the AEMez because the autotarget hasn't updated in time, meaning, only the autotarget isn't mezzed, but better too often than not enough for the sake of the user.
                         -- Overall, AE and ST Mez seem to play much better together with the addition of the check below.

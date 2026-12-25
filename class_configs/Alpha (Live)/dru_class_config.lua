@@ -8,7 +8,7 @@ local Logger       = require("utils.logger")
 
 local _ClassConfig = {
     _version              = "Alpha 1.2 - Live (Heal Mode Only)",
-    _author               = "Cannonballdex",
+    _author               = "Algar (based on default by Derple), Cannonballdex",
     ['ModeChecks']        = {
         IsHealing = function() return true end,
         IsCuring = function() return Config:GetSetting('DoCureAA') or Config:GetSetting('DoCureSpells') end,
@@ -19,7 +19,7 @@ local _ClassConfig = {
     },
     ['Cures']             = {
         -- this code is slightly ineffecient since we only have SingleTgtCure here, but adding more options would have us change it back to this
-        -- -- since it is only run at startup, i'm fine with it. - Cannonballdex 8/29/25
+        -- -- since it is only run at startup, i'm fine with it. - Algar 8/29/25
         GetCureSpells = function(self)
             --(re)initialize the table for loadout changes
             self.TempSettings.CureSpells = {}

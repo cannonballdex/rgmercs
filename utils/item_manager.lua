@@ -5,7 +5,7 @@ local Config        = require("utils.config")
 local Core          = require("utils.core")
 local Logger        = require("utils.logger")
 
-local ItemManager   = { _version = '1.0', _name = "Trade", _author = 'Cannonballdex', }
+local ItemManager   = { _version = '1.0', _name = "Trade", _author = 'Derple, Cannonballdex', }
 
 ItemManager.__index = ItemManager
 

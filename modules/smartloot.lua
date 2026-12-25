@@ -11,7 +11,7 @@ local Events    = require("utils.events")
 local Set       = require("mq.Set")
 local Base      = require("modules.base")
 
-local Module    = { _version = '1.0', _name = "SmartLoot", _author = 'andude2, Cannonballdex', }
+local Module    = { _version = '1.0', _name = "SmartLoot", _author = 'andude2, Algar, Cannonballdex', }
 Module.__index  = Module
 setmetatable(Module, { __index = Base, })
 
@@ -317,7 +317,7 @@ function Module:Shutdown()
 	self.TempSettings.LootStartTime = nil
 end
 
--- for cannonballdex reference, ignore for now
+-- for algar reference, ignore for now
 
 -- Module.SmartLootEngineLootState = {
 -- 	Idle = 1,

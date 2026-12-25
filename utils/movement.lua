@@ -6,7 +6,7 @@ local Core                   = require("utils.core")
 local Modules                = require("utils.modules")
 local Globals                = require("utils.globals")
 
-local Movement               = { _version = '1.0', _name = "Movement", _author = 'Cannonballdex', }
+local Movement               = { _version = '1.0', _name = "Movement", _author = 'Derple, Cannonballdex', }
 Movement.__index             = Movement
 Movement.LastDoStick         = 0
 Movement.LastDoStickCmd      = ""

@@ -10,7 +10,7 @@ local Logger       = require("utils.logger")
 
 local _ClassConfig = {
     _version          = "1.4 - Project Lazarus",
-    _author           = "Cannonballdex, Grimmier, Robban",
+    _author           = "Derple, Grimmier, Algar, Robban, Cannonballdex",
     ['ModeChecks']    = {
         CanMez     = function() return true end,
         CanCharm   = function() return true end,

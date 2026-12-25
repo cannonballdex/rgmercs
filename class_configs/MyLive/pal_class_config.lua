@@ -18,7 +18,7 @@ end
 
 local _ClassConfig = {
     _version              = "2.0.1 - Live",
-    _author               = "Cannonballdex",
+    _author               = "Algar, Cannonballdex",
     ['ModeChecks']        = {
         IsTanking = function() return Core.IsModeActive("Tank") end,
         IsHealing = function() return true end,

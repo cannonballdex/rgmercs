@@ -4,7 +4,7 @@ local Config          = require('utils.config')
 local Modules         = require('utils.modules')
 local Ui              = require('utils.ui')
 
-local MapUI           = { _version = '1.0', _name = "MapUI", _author = 'Cannonballdex', }
+local MapUI           = { _version = '1.0', _name = "MapUI", _author = 'Derple, Cannonballdex', }
 MapUI.__index         = MapUI
 
 -- Module State

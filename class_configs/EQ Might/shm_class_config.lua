@@ -10,7 +10,7 @@ local Combat       = require("utils.combat")
 
 local _ClassConfig = {
     _version              = "3.1 - EQ Might",
-    _author               = "Cannonballdex",
+    _author               = "Algar, Derple, Cannonballdex",
     ['ModeChecks']        = {
         IsHealing = function() return true end,
         IsCuring = function() return Config:GetSetting('DoCureAA') or Config:GetSetting('DoCureSpells') end,

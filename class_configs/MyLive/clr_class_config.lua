@@ -8,7 +8,7 @@ local Logger       = require("utils.logger")
 
 local _ClassConfig = {
     _version              = "2.1 - Live",
-    _author               = "Cannonballdex",
+    _author               = "Algar, Derple, Cannonballdex",
     ['ModeChecks']        = {
         IsHealing = function() return true end,
         IsCuring = function() return Config:GetSetting('DoCureAA') or Config:GetSetting('DoCureSpells') end,

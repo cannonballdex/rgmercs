@@ -10,7 +10,7 @@ local Strings    = require("utils.strings")
 local Targeting  = require("utils.targeting")
 local Modules    = require("utils.modules")
 
-local Rotation   = { _version = '1.0', _name = "Rotation", _author = 'Cannonballdex', }
+local Rotation   = { _version = '1.0', _name = "Rotation", _author = 'Derple, Cannonballdex', }
 Rotation.__index = Rotation
 
 --- Get the best item from a given table.
@@ -509,7 +509,7 @@ function Rotation.SetSpellLoadOutByGem(caller, spellGemList)
 
     Casting.UseGem = mq.TLO.Me.NumGems()
 
-    --Cannonballdex notes 4/20/25: Bard spell system is deprecated and will be replaced by the gemless spell lists. This code will eventually be removed.
+    --Algar notes 4/20/25: Bard spell system is deprecated and will be replaced by the gemless spell lists. This code will eventually be removed.
     -- Allow a callback fn for generating spell loadouts rather than a static list
     -- Can be used by bards to prioritize loadouts based on user choices
     if spellGemList and spellGemList.getSpellCallback and type(spellGemList.getSpellCallback) == "function" then

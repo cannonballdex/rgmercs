@@ -9,7 +9,7 @@ local mq                = require 'mq'
 local rgMercsModuleType = mq.DataType.new('RGMercsModule', {
     Members = {
         Name = function(_, self)
-            return 'string', string.format("RGMercs [Module: %s/%s] by: %s", self._name, self._version, self._author)
+            return 'string', string.format("RGMercs [Module: %s/%s]", self._name, self._version)
         end,
 
         State = function(_, self)

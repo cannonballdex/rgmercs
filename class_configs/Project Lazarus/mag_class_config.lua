@@ -11,7 +11,7 @@ local Logger    = require("utils.logger")
 
 _ClassConfig    = {
     _version          = "1.4 - Project Lazarus",
-    _author           = "Cannonballdex, Morisato",
+    _author           = "Derple, Morisato, Algar, Cannonballdex",
     ['Modes']         = {
         'DPS',
         'PBAE',

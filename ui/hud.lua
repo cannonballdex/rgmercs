@@ -12,7 +12,7 @@ local Comms    = require('utils.comms')
 local RGShare  = require('utils.rg_config_share')
 local Logger   = require('utils.logger')
 
-local HudUI    = { _version = '1.0', _name = "HudUI", _author = 'Cannonballdex', }
+local HudUI    = { _version = '1.0', _name = "HudUI", _author = 'Derple, Cannonballdex', }
 HudUI.__index  = HudUI
 HudUI.Settings = {}
 HudUI.InitMsg  = "cmV0dXJuIHsKIFsxXSA9ICJIYXBweSBBcHJpbCBGb29scyBEYXkgZnJvbSBSR01lcmNzISIsCn0="

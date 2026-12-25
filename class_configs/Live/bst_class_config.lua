@@ -96,7 +96,7 @@ end
 
 return {
     _version              = "1.5.1 - Live",
-    _author               = "Cannonballdex",
+    _author               = "Derple, Algar, Cannonballdex",
     ['Modes']             = {
         'DPS',
     },

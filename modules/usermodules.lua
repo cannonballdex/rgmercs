@@ -9,7 +9,7 @@ local Logger   = require('utils.logger')
 local Modules  = require("utils.modules")
 local Ui       = require('utils.ui')
 
-local Module   = { _version = '1.0', _name = "UserModules", _author = 'Cannonballdex', }
+local Module   = { _version = '1.0', _name = "UserModules", _author = 'Algar, Cannonballdex', }
 Module.__index = Module
 setmetatable(Module, { __index = Base, })
 

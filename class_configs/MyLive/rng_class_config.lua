@@ -195,7 +195,7 @@ local LastRangerForceMoveMs = -RangerForceMoveCooldownMs
 
 local _ClassConfig = {
     _version              = "1.5.2 - Live",
-    _author               = "Cannonballdex",
+    _author               = "MrInfernal, Cannonballdex",
     ['CommandHandlers']   = {
         makeammo = {
             usage = "/rgl makeammo ##",

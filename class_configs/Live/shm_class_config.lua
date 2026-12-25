@@ -546,7 +546,7 @@ end
 
 local _ClassConfig = {
     _version              = "2.2.6 - Live (CastTracker Stack Guard 10 - Quiet Strict Unity)",
-    _author               = "Cannonballdex",
+    _author               = "Algar, Derple, Cannonballdex",
     ['ModeChecks']        = {
         IsHealing = function() return true end,
         IsCuring = function() return Config:GetSetting('DoCureAA') or Config:GetSetting('DoCureSpells') end,
@@ -558,7 +558,7 @@ local _ClassConfig = {
     },
     ['Cures']             = {
         -- this code is slightly ineffecient (we could just check for CureSpell once), but adding corruption or more options would have us change it back to this
-        -- -- since it is only run at startup, i'm fine with it. - Cannonballdex 8/29/25
+        -- -- since it is only run at startup, i'm fine with it. - Algar 8/29/25
         GetCureSpells = function(self)
             --(re)initialize the table for loadout changes
             self.TempSettings.CureSpells = {}

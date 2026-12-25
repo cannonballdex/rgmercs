@@ -2,7 +2,7 @@ local mq      = require('mq')
 local Logger  = require("utils.logger")
 local lfs     = require("lfs")
 
-local Files   = { _version = '1.0', _name = "Files", _author = 'Cannonballdex', }
+local Files   = { _version = '1.0', _name = "Files", _author = 'Derple, Cannonballdex', }
 Files.__index = Files
 
 --- Checks if a file exists at the given path.

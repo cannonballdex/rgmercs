@@ -8,7 +8,7 @@ local Casting      = require("utils.casting")
 
 local _ClassConfig = {
     _version            = "2.1 - EQ Might",
-    _author             = "Cannonballdex",
+    _author             = "Algar, Derple, Cannonballdex",
     ['Modes']           = {
         'DPS',
     },

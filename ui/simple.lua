@@ -5,7 +5,7 @@ local Globals                = require("utils.globals")
 local Ui                     = require('utils.ui')
 local Icons                  = require('mq.ICONS')
 
-local SimpleUI               = { _version = '1.0', _name = "SimpleUI", _author = 'Cannonballdex', }
+local SimpleUI               = { _version = '1.0', _name = "SimpleUI", _author = 'Derple, Cannonballdex', }
 SimpleUI.__index             = SimpleUI
 SimpleUI.selectedSimplePanel = "General"
 

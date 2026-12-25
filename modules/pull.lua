@@ -20,7 +20,7 @@ local Set       = require("mq.Set")
 local Base      = require("modules.base")
 local Icons     = require('mq.ICONS')
 
-local Module    = { _version = '0.1a', _name = "Pull", _author = 'Cannonballdex', }
+local Module    = { _version = '0.1a', _name = "Pull", _author = 'Derple, Cannonballdex', }
 Module.__index  = Module
 setmetatable(Module, { __index = Base, })
 Module.FAQ                                = {}

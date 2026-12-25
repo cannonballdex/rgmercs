@@ -10,7 +10,7 @@ local Logger              = require('utils.logger')
 local Files               = require('utils.files')
 local ScrollingPlotBuffer = require('utils.scrolling_plot_buffer')
 
-local DB                  = { _version = '1.0', _name = "DB", _author = 'Cannonballdex', }
+local DB                  = { _version = '1.0', _name = "DB", _author = 'Derple, Cannonballdex', }
 DB.__index                = DB
 
 local SCHEMA              = [[

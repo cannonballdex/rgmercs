@@ -1,4 +1,4 @@
-local Strings   = { _version = '1.0', _name = "Strings", _author = 'Cannonballdex', }
+local Strings   = { _version = '1.0', _name = "Strings", _author = 'Derple, Cannonballdex', }
 Strings.__index = Strings
 
 function Strings.gsplit(text, pattern, plain)

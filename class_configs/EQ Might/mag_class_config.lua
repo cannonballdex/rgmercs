@@ -11,7 +11,7 @@ local Combat    = require("utils.combat")
 
 _ClassConfig    = {
     _version          = "1.4 - EQ Might",
-    _author           = "Cannonballdex, Morisato",
+    _author           = "Derple, Morisato, Algar, Cannonballdex",
     ['ModeChecks']    = {
         IsRezing = function() return Core.GetResolvedActionMapItem('RezStaff') ~= nil and (Config:GetSetting('DoBattleRez') or Targeting.GetXTHaterCount() == 0) end,
     },

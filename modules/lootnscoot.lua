@@ -16,7 +16,7 @@ local Ui              = require('utils.ui')
 local serverLNSFormat = mq.TLO.EverQuest.Server():gsub(" ", "_")
 local suppressWarning = true
 
-local Module          = { _version = '1.2', _name = "LootNScoot", _author = 'Cannonballdex, Grimmier', }
+local Module          = { _version = '1.2', _name = "LootNScoot", _author = 'Derple, Grimmier, Algar, Cannonballdex', }
 Module.__index        = Module
 setmetatable(Module, { __index = Base, })
 Module.CommandHandlers = {}

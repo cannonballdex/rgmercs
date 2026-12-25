@@ -8,7 +8,7 @@ local Targeting  = require('utils.targeting')
 
 local Colors     = Globals.Constants.BasicColors
 
-local TargetUI   = { _version = '1.1', _name = "TargetUI", _author = 'Cannonballdex', }
+local TargetUI   = { _version = '1.1', _name = "TargetUI", _author = 'Derple, Algar, Cannonballdex', }
 TargetUI.__index = TargetUI
 
 function TargetUI:RenderContent()

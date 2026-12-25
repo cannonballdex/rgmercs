@@ -1,4 +1,4 @@
-local Console   = { _version = '1.0', _name = "Console", _author = 'Cannonballdex', }
+local Console   = { _version = '1.0', _name = "Console", _author = 'Derple, Cannonballdex', }
 Console.__index = Console
 Console.Console = {}
 

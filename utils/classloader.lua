@@ -7,7 +7,7 @@ local Files       = require("utils.files")
 local Logger      = require("utils.logger")
 local Tables      = require("utils.tables")
 
-local ClassLoader = { _version = '0.1', _name = "ClassLoader", _author = 'Cannonballdex', }
+local ClassLoader = { _version = '0.1', _name = "ClassLoader", _author = 'Derple, Cannonballdex', }
 
 function ClassLoader.getClassConfigFileName(class)
     local baseConfigDir = Globals.ScriptDir .. "/class_configs"

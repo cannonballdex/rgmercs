@@ -143,7 +143,7 @@ end
 
 _ClassConfig    = {
     _version              = "1.5.3 - Live",
-    _author               = "Cannonballdex, Morisato",
+    _author               = "Derple, Morisato, Algar, Cannonballdex",
     ['ModeChecks']        = {
         IsTanking = function() return Core.IsModeActive("PetTank") end,
     },

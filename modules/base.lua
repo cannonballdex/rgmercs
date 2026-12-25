@@ -8,7 +8,7 @@ local Globals      = require("utils.globals")
 local Tables       = require("utils.tables")
 local Modules      = require("utils.modules")
 
-local Base         = { _version = '1.0', _name = "RGMercsBaseBaseClass", _author = 'Cannonballdex', }
+local Base         = { _version = '1.0', _name = "RGMercsBaseBaseClass", _author = 'Derple, Cannonballdex', }
 Base.__index       = Base
 Base.SaveRequested = nil
 Base.ModuleLoaded  = false

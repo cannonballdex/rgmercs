@@ -11,7 +11,7 @@ local Combat    = require("utils.combat")
 
 return {
     _version              = "2.0 - Project Lazarus",
-    _author               = "Cannonballdex",
+    _author               = "Algar, Cannonballdex",
     ['ModeChecks']        = {
         IsHealing = function() return Config:GetSetting('DoHeals') end,
     },

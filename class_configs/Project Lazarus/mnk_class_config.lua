@@ -9,7 +9,7 @@ local Combat       = require("utils.combat")
 
 local _ClassConfig = {
     _version          = "2.1 - Project Lazarus",
-    _author           = "Cannonballdex",
+    _author           = "Algar, Derple, Cannonballdex",
     ['Modes']         = {
         'DPS',
     },

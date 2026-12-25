@@ -11,7 +11,7 @@ local Combat      = require("utils.combat")
 
 return {
     _version              = "2.1 - EQ Might",
-    _author               = "Cannonballdex",
+    _author               = "Derple, Algar, Cannonballdex",
     ['ModeChecks']        = {
         IsTanking = function() return Core.IsModeActive("Tank") end,
         IsHealing = function() return true end,

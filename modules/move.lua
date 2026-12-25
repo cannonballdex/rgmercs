@@ -17,7 +17,7 @@ local Set       = require("mq.Set")
 local Base      = require("modules.base")
 local Icons     = require('mq.ICONS')
 
-local Module    = { _version = '0.1a', _name = "Movement", _author = 'Cannonballdex', }
+local Module    = { _version = '0.1a', _name = "Movement", _author = 'Derple, Cannonballdex', }
 Module.__index  = Module
 setmetatable(Module, { __index = Base, })
 
@@ -858,7 +858,7 @@ function Module:GiveTime()
             if data and data.Zone == mq.TLO.Zone.Name() and data.X and data.Y and data.Z then
                 local peerLoc = string.format("%d, %d, %d", data.Y, data.X, data.Z)
                 chaseSpawnDist = math.floor(mq.TLO.Math.Distance(peerLoc)()) -- math.distance returns 0 on invalid string
-                -- Cannonballdex note: Emu server code seems to give constant updates up to 300, and periodic updates up to 600. Over 600, stops updating. Tested on EQMight 11/2025
+                -- Algar note: Emu server code seems to give constant updates up to 300, and periodic updates up to 600. Over 600, stops updating. Tested on EQMight 11/2025
                 if chaseSpawnDist > 300 then
                     useLocNav = true
                     navPathString = string.format("loc %d %d %d", data.Y, data.X, data.Z)
@@ -894,7 +894,7 @@ function Module:GiveTime()
                         Movement:MoveToSpawnId(chaseId, Config:GetSetting('ChaseDistance'))
                     end
                 end
-            elseif chaseSpawnDist < 400 then -- Cannonballdex note I left this alone, legacy code, not sure if this value is signifigant or arbitrary
+            elseif chaseSpawnDist < 400 then -- Algar note I left this alone, legacy code, not sure if this value is signifigant or arbitrary
                 Logger.log_warning("\awWARNING:\ax Chase Target %s but no nav mesh - using afollow instead", chaseTarg)
                 self:RunCmd("/squelch /afollow spawn %d", chaseId)
                 self:RunCmd("/squelch /afollow %d", chaseDist)

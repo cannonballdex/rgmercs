@@ -15,7 +15,7 @@ local Combat    = require("utils.combat")
 
 return {
     _version          = "2.0 - Live",
-    _author           = "Cannonballdex",
+    _author           = "Derple, Algar, Cannonballdex",
     ['Modes']         = {
         'DPS',
         'PBAE(LowLevel)',
