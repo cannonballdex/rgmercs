@@ -1,6 +1,10 @@
 return {
-    Devs = {
+    Fork = {
         'Cannonballdex',
+    },
+    Devs = {
+        'Derple',
+        'Algar',
     },
     Contributors = {
         'Morisato',
@@ -17,7 +21,5 @@ return {
         "gennro",
         "Nunno",
         "No_Songs_For_You",
-        "Algar",
-        "Derple"
     },
 }

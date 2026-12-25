@@ -50,7 +50,15 @@ function Module:RenderName(name)
 end
 
 function Module:RenderConfig()
-    if ImGui.CollapsingHeader("Developers", ImGuiTreeNodeFlags.DefaultOpen) then
+    if ImGui.CollapsingHeader("Fork by", ImGuiTreeNodeFlags.DefaultOpen) then
+        for _, c in ipairs(self.Credits.Fork) do
+            self:RenderName(c)
+        end
+    end
+
+    ImGui.NewLine()
+
+    if ImGui.CollapsingHeader("Original developers", ImGuiTreeNodeFlags.DefaultOpen) then
         for _, c in ipairs(self.Credits.Devs) do
             self:RenderName(c)
         end
