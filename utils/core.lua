@@ -243,7 +243,8 @@ end
 function Core.CheckPlugins(t, reloadingUnloaded)
     for _, p in pairs(t) do
         if not mq.TLO.Plugin(p)() then
-            Core.DoCmd("/squelch /plugin %s %s", p, reloadingUnloaded and "" or "noauto")
+            -- noauto: this session only, never change what MacroQuest.ini loads at startup
+            Core.DoCmd("/squelch /plugin %s load noauto", p)
 
             if reloadingUnloaded then
                 Logger.log_info("\aw %s \ar is being reloaded as RGMercs is shutting down...", p)
