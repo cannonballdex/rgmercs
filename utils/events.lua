@@ -28,7 +28,12 @@ function Events.HandleDeath()
         end
     end
 
-    mq.delay("2m", function() return not mq.TLO.Me.Hovering() or (mq.TLO.Zone.ID() ~= Globals.CurZoneId) end)
+    -- Modules get no GiveTime while we wait here, so let the ones that handle a rez keep working.
+    local waitUntil = mq.gettime() + 120000
+    while mq.gettime() < waitUntil and mq.TLO.Me.Hovering() and mq.TLO.Zone.ID() == Globals.CurZoneId do
+        Modules:ExecAll("GiveTimeWhileDead")
+        mq.delay(250, function() return not mq.TLO.Me.Hovering() or (mq.TLO.Zone.ID() ~= Globals.CurZoneId) end)
+    end
 
     Logger.log_debug("Fishfood no more! Accepted rez or finished zoning post death.")
 

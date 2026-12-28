@@ -137,6 +137,9 @@ end
 function Module:Init()
     Base.Init(self)
     self.lastSeenText = nil
+    self.lastClick = 0
+    self.lastRespawnClick = 0
+    self.offerSeen = nil
     self.acceptCount = 0
     self.lastAccepted = nil
 end
@@ -159,8 +162,10 @@ function Module:GiveTime()
     -- read false while a legitimate rez offer was showing. The specificity guard
     -- here is the exact text pattern match below, not your current life state.
     local text = GetDialogText()
-    if text == self.lastSeenText then return end -- already evaluated this exact popup
+    -- Already evaluated this exact popup. One we accepted that is still up gets clicked again.
+    if text == self.lastSeenText and (self.lastClick == 0 or mq.gettime() - self.lastClick < 2000) then return end
     self.lastSeenText = text
+    self.lastClick = 0
 
     local name, pct = ParseRezOffer(text)
     if not name or not pct then
@@ -178,14 +183,51 @@ function Module:GiveTime()
         return
     end
 
+    self.lastClick = mq.gettime()
+    self.offerSeen = self.lastClick
     mq.TLO.Window('ConfirmationDialogBox').Child('CD_Yes_Button').LeftMouseUp()
     self.acceptCount = self.acceptCount + 1
     self.lastAccepted = os.time()
     Logger.log_info("\agAutoRezAccept: accepted a %d%% rez from guildmate %s.", pct, name)
 end
 
+--- Called by RGMercs while we are dead and waiting, when GiveTime does not run.
+function Module:GiveTimeWhileDead()
+    self:GiveTime()
+    self:ClickResurrect()
+end
+
+--- Second half of a rez: after the offer is accepted, Resurrect has to be picked in the
+--- respawn window. Only after an offer that passed our checks, and never the bind point.
+function Module:ClickResurrect()
+    if not Config:GetSetting('ARAEnabled') or not self.offerSeen then return end
+    local now = mq.gettime()
+    if now - self.offerSeen > 120000 then
+        self.offerSeen = nil
+        return
+    end
+    -- give the accept a second to register, and MQ2Rez first go at it
+    if RezDialogOpen() or now - self.offerSeen < 1000 or now - self.lastRespawnClick < 2000 then return end
+
+    local wnd = mq.TLO.Window('RespawnWnd')
+    if not wnd.Open() then return end
+    local list = wnd.Child('RW_OptionsList')
+    for i = 1, (list.Items() or 0) do
+        if (list.List(i, 2)() or ""):find("^Resurrect") then
+            self.lastRespawnClick = now
+            list.Select(i)
+            mq.delay(200)
+            wnd.Child('RW_SelectButton').LeftMouseUp()
+            Logger.log_info("\agAutoRezAccept: respawning at the corpse.")
+            return
+        end
+    end
+end
+
 function Module:OnZone()
     self.lastSeenText = nil
+    self.lastClick = 0
+    self.offerSeen = nil
 end
 
 function Module:Render()
